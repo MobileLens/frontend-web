@@ -18,6 +18,102 @@
   margin-bottom: 1.5rem;
 }
 
+/* Wybór telefonu: wyszukiwarka, ulubione, ostatnio oglądane */
+
+.compare-picker-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.compare-picker-tab {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.compare-picker-tab:hover {
+  color: var(--text-primary);
+}
+
+.compare-picker-tab.is-active {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+/* Ulubione i ostatnio oglądane: lista pod polem, nie rozwijana nad stroną */
+.phone-search-results.is-inline {
+  position: static;
+  margin-top: 0.5rem;
+  box-shadow: none;
+}
+
+/* Cofnięcie usunięcia telefonu */
+
+.compare-undo {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+  border-radius: 10px;
+  background-color: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.9rem;
+  box-shadow: var(--overlay-shadow);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+}
+
+.compare-undo-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.compare-undo-button {
+  flex: none;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+}
+
+.compare-undo-close {
+  flex: none;
+  display: inline-flex;
+  padding: 0.3rem;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+/* Wykresy */
+
+.compare-charts {
+  margin-top: 2.5rem;
+}
+
+.compare-chart-lenses {
+  margin-bottom: 0;
+}
+
 /* Mniej niż 2 telefony */
 
 .compare-empty {

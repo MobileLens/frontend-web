@@ -1,5 +1,9 @@
 /* Specyfikacja obiektywu: kafelki pogrupowane jak w aplikacjach mobilnych */
 
+.spec-chart {
+  margin-top: 0.75rem;
+}
+
 .spec-groups {
   display: flex;
   flex-direction: column;

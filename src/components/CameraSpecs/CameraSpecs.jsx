@@ -13,8 +13,13 @@ import {
   formatSensorSize,
   videoSummary,
 } from "../../utils/camera";
+import { equivalentFocalSpan, hasKnownSensorSize } from "../../utils/cameraCharts";
 import { OIS_LABELS } from "../../utils/format";
 import { photoSizesSummary } from "../../utils/photoResolutions";
+import { formatSensorModel } from "../../utils/sensorModel";
+import ChartCard from "../CameraCharts/ChartCard";
+import FovDiagram from "../CameraCharts/FovDiagram";
+import SensorScale from "../CameraCharts/SensorScale";
 import Icon from "../Icon/Icon";
 import "./CameraSpecs.css";
 
@@ -60,8 +65,19 @@ function Tile({ icon, title, value, caption, actual, detail, wide, children }) {
   );
 }
 
-// One camera's specs grouped like the mobile apps: optics, sensor, features, then video.
-export default function CameraSpecs({ camera }) {
+// One camera's specs grouped like the mobile apps: optics, sensor, features, then video. With the
+// phone's other cameras (and a label for each) it also draws, as the Android app does, the field of
+// view of the rear lenses and their sensors to scale, this camera highlighted.
+export default function CameraSpecs({ camera, cameras = [], lensLabel }) {
+  const rear = camera.facing === "back" ? cameras.filter((item) => item.facing === "back") : [];
+  const chartInput = (item) => ({ key: item.id, label: lensLabel?.(item) ?? "", camera: item, selected: item.id === camera.id });
+
+  const fovInputs = rear.filter((item) => equivalentFocalSpan(item)).map(chartInput);
+  const sensorInputs = rear.length
+    ? rear.filter(hasKnownSensorSize).map(chartInput)
+    : hasKnownSensorSize(camera) ? [chartInput(camera)] : [];
+  const sensorModel = formatSensorModel(camera.sensorModel);
+
   return (
     <div className="spec-groups">
       <section>
@@ -82,12 +98,19 @@ export default function CameraSpecs({ camera }) {
             actual={formatAperture(camera)}
           />
         </div>
+        {fovInputs.length >= 2 && (
+          <div className="spec-chart">
+            <ChartCard id="phone-fov" icon="focal" title="Field of view framing">
+              <FovDiagram inputs={fovInputs} />
+            </ChartCard>
+          </div>
+        )}
       </section>
 
       <section>
         <h3 className="spec-group-title">
           Sensor
-          {camera.sensorModel && <span className="spec-group-note">{camera.sensorModel}</span>}
+          {sensorModel && <span className="spec-group-note">{sensorModel}</span>}
         </h3>
         <div className="spec-grid spec-grid-4">
           <Tile
@@ -106,6 +129,13 @@ export default function CameraSpecs({ camera }) {
           <Tile icon="grid" title="Pixel pitch" value={formatPixelPitch(camera)} detail={formatBinnedPitch(camera)} />
           <Tile icon="focal" title="Aspect ratio" value={formatAspectRatio(camera)} />
         </div>
+        {sensorInputs.length > 0 && (
+          <div className="spec-chart">
+            <ChartCard id="phone-sensor" icon="sensor" title="Sensor size to scale">
+              <SensorScale inputs={sensorInputs} />
+            </ChartCard>
+          </div>
+        )}
       </section>
 
       <section>

@@ -17,6 +17,7 @@ import Icon from "../../components/Icon/Icon";
 import PhotoViewer from "../../components/PhotoViewer/PhotoViewer";
 import { openInViewer } from "../../components/PhotoViewer/openInViewer";
 import { isLoggedIn } from "../../utils/auth";
+import { recordRecentPhone } from "../../utils/recentPhones";
 import { shotCameras } from "../../utils/shotDetails";
 import { formatEquivalentFocal, sortCameras } from "../../utils/camera";
 import {
@@ -204,6 +205,14 @@ function LensBrowser({ cameras }) {
   );
   const selected = cameras.find((camera) => camera.id === selectedId) || cameras[0];
 
+  // Chart labels: the lens name, numbered when two lenses share it ("Telephoto", "Telephoto 2").
+  const lensLabel = (camera) => {
+    const name = lensTabName(camera);
+    const same = cameras.filter((item) => lensTabName(item) === name);
+    const position = same.indexOf(camera);
+    return position > 0 ? `${name} ${position + 1}` : name;
+  };
+
   if (!selected) {
     return <p className="section-empty">No camera information available.</p>;
   }
@@ -227,7 +236,7 @@ function LensBrowser({ cameras }) {
         </div>
       )}
 
-      <CameraSpecs key={selected.id} camera={selected} />
+      <CameraSpecs key={selected.id} camera={selected} cameras={cameras} lensLabel={lensLabel} />
     </>
   );
 }
@@ -294,6 +303,11 @@ function PhoneDetails({ phoneId }) {
   useEffect(() => {
     recordSmartphoneView(phoneId).catch((err) => console.error(err));
   }, [phoneId]);
+
+  // For the compare picker's "Recently viewed" tab.
+  useEffect(() => {
+    if (phone?.id === phoneId) recordRecentPhone(phone);
+  }, [phone, phoneId]);
 
   const shown = phone || preview;
 

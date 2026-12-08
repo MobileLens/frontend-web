@@ -1,0 +1,350 @@
+/*
+ * Wykresy aparatów (strona telefonu, porównywarka). Kolory serii = telefony: 1 to atrament marki,
+ * 2–4 to niebieski, pomarańczowy i morski z palety referencyjnej (sprawdzone walidatorem: każda para
+ * rozróżnialna także przy daltonizmie). Każdy telefon ma też własny kształt znacznika.
+ */
+
+:root {
+  --series-1: var(--text-primary);
+  --series-2: #257de0;
+  --series-3: #f47230;
+  --series-4: #00b894;
+  --chart-grid: rgba(0, 0, 0, 0.08);
+  --chart-stage: var(--surface-muted);
+}
+
+:root[data-theme="dark"] {
+  --series-2: #338ced;
+  --series-3: #e76624;
+  --series-4: #00a888;
+  --chart-grid: rgba(255, 255, 255, 0.09);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --series-2: #338ced;
+    --series-3: #e76624;
+    --series-4: #00a888;
+    --chart-grid: rgba(255, 255, 255, 0.09);
+  }
+}
+
+.series-1 { --series: var(--series-1); }
+.series-2 { --series: var(--series-2); }
+.series-3 { --series: var(--series-3); }
+.series-4 { --series: var(--series-4); }
+.is-primary { --series: var(--text-primary); }
+.is-muted { --series: var(--text-secondary); }
+
+/* Karta zwijana do tytułu */
+
+.chart-card {
+  border-radius: 14px;
+  background-color: var(--surface-muted);
+}
+
+.chart-card + .chart-card {
+  margin-top: 0.75rem;
+}
+
+.chart-card-heading {
+  margin: 0;
+  font-size: inherit;
+}
+
+.chart-card-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: none;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chart-card-toggle:hover .chart-card-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.chart-card-icon {
+  flex: none;
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+}
+
+.chart-card-title {
+  flex: 1;
+}
+
+.chart-card-chevron {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform 0.2s;
+}
+
+.chart-card.is-open .chart-card-chevron {
+  transform: rotate(180deg);
+}
+
+.chart-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+}
+
+.chart-card-explanation,
+.chart-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* Rysunek */
+
+.chart-frame {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.chart-svg {
+  display: block;
+  overflow: visible;
+  font-family: var(--font-sans);
+  touch-action: manipulation;
+}
+
+.chart-stage {
+  border-radius: 10px;
+  background-color: var(--card-bg);
+}
+
+.chart-grid,
+.chart-grid line {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.chart-axis {
+  stroke: var(--border-color);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--text-secondary);
+}
+
+.chart-axis-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--text-secondary);
+}
+
+.chart-guides line {
+  stroke: var(--text-secondary);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+/* Ogniskowa × przysłona */
+
+.aperture-chart .chart-svg {
+  cursor: crosshair;
+}
+
+.chart-lens {
+  opacity: 0.5;
+}
+
+.chart-lens.is-selected,
+.chart-lens.is-active {
+  opacity: 1;
+}
+
+.chart-mark-fill {
+  fill: var(--series);
+  stroke: var(--card-bg);
+  stroke-width: 1.5;
+}
+
+.chart-swatch .chart-mark-fill {
+  stroke: none;
+}
+
+.chart-lens-line {
+  stroke: var(--series);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.chart-lens-line.is-dashed {
+  stroke-dasharray: 5 5;
+}
+
+.chart-mark-ring {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2;
+}
+
+.chart-readout {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  background-color: var(--card-bg);
+  font-size: 0.85rem;
+  box-sizing: border-box;
+}
+
+.chart-readout strong {
+  display: block;
+  font-weight: 600;
+}
+
+.chart-readout-values {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* Legenda */
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.chart-legend li.is-selected {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.chart-legend-note {
+  font-style: italic;
+}
+
+.chart-swatch {
+  flex: none;
+}
+
+.chart-dot {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background-color: var(--series);
+}
+
+.chart-dot.is-reference {
+  border: 1.5px dashed var(--text-secondary);
+  background: none;
+  box-sizing: border-box;
+}
+
+/* Matryce w skali */
+
+.sensor-reference {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  opacity: 0.7;
+}
+
+.sensor-whole {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 1;
+  stroke-dasharray: 1.5 2.5;
+  opacity: 0.75;
+}
+
+.sensor-box {
+  fill: color-mix(in srgb, var(--series) 12%, transparent);
+  stroke: var(--series);
+  stroke-width: 2;
+}
+
+.is-muted.sensor-box {
+  fill: color-mix(in srgb, var(--series) 8%, transparent);
+  stroke-width: 1.4;
+  opacity: 0.75;
+}
+
+.sensor-box.is-selected {
+  fill: color-mix(in srgb, var(--series) 20%, transparent);
+}
+
+.chart-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background-color: var(--border-color);
+}
+
+.chart-switch-option {
+  padding: 0.45rem 0.75rem;
+  border: none;
+  border-radius: 8px;
+  background-color: var(--card-bg);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.chart-switch-option.is-active {
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Pole widzenia */
+
+.fov-frame {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 1.4;
+}
+
+.fov-frame.is-selected {
+  fill: color-mix(in srgb, var(--series) 14%, transparent);
+  stroke-width: 2.2;
+}
+
+.fov-frame.is-zoom-end {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  opacity: 0.85;
+}

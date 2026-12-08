@@ -6,12 +6,14 @@ import {
   MAX_COMPARE_PHONES,
   addPhoneToCompare,
   clearComparePhones,
+  getComparePhones,
   removePhoneFromCompare,
+  restoreComparePhones,
 } from "../../api/compare";
 import { VideoLines } from "../../components/CameraSpecs/CameraSpecs";
 import Icon from "../../components/Icon/Icon";
 import { PhoneImage } from "../../components/PhoneCard/PhoneCard";
-import PhoneSearch, { PhoneThumb } from "../../components/PhoneSearch/PhoneSearch";
+import { PhoneThumb } from "../../components/PhoneSearch/PhoneSearch";
 import {
   cameraSlots,
   compareSlots,
@@ -30,8 +32,11 @@ import {
 } from "../../utils/camera";
 import { OIS_LABELS, formatReleaseDate, round } from "../../utils/format";
 import { photoSizesSummary } from "../../utils/photoResolutions";
+import { formatSensorModel } from "../../utils/sensorModel";
 import { useCompareList } from "../../utils/useCompareList";
+import CompareCharts from "./CompareCharts";
 import CompareGallery from "./CompareGallery";
+import ComparePicker from "./ComparePicker";
 import "./PhoneComparison.css";
 
 const GENERAL_ROWS = [
@@ -77,7 +82,7 @@ const CAMERA_ROWS = [
   },
   {
     label: "Sensor size",
-    value: (camera) => [formatSensorSize(camera), camera.sensorModel].filter(Boolean).join(" · "),
+    value: (camera) => [formatSensorSize(camera), formatSensorModel(camera.sensorModel)].filter(Boolean).join(" · "),
     score: (camera) => camera.sensorDenominator ?? camera.sensorDenominatorApprox,
     lowerIsBetter: true,
   },
@@ -98,6 +103,8 @@ const CAMERA_ROWS = [
   { label: "Autofocus", value: formatAutofocus },
   { label: "Video", value: (camera) => <VideoLines modes={camera.videoModes} /> },
 ];
+
+const UNDO_MS = 8000;
 
 function bestIndexes(values, lowerIsBetter) {
   const scored = values.filter((value) => typeof value === "number" && Number.isFinite(value));
@@ -154,7 +161,18 @@ function Compare() {
     };
   }, [idsKey]);
 
+  // The list before the last removal, so it can be put back. The loaded details stay, so an undo
+  // shows the phone again at once.
+  const [undo, setUndo] = useState(null);
+
+  useEffect(() => {
+    if (!undo) return undefined;
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
   function handleAdd(phone) {
+    setUndo(null);
     addPhoneToCompare({
       id: phone.id,
       modelName: phone.modelName,
@@ -165,13 +183,21 @@ function Compare() {
   }
 
   function handleRemove(phoneId) {
+    const before = getComparePhones();
+    const removed = before.find((phone) => phone.id === phoneId);
     removePhoneFromCompare(phoneId);
-    setDetails((prev) => prev.filter((phone) => phone.id !== phoneId));
+    setUndo({ list: before, text: `Removed ${[removed?.brandName, removed?.modelName].filter(Boolean).join(" ") || "the phone"}.` });
   }
 
   function handleClear() {
+    const before = getComparePhones();
     clearComparePhones();
-    setDetails([]);
+    setUndo({ list: before, text: "Comparison cleared." });
+  }
+
+  function handleUndo() {
+    restoreComparePhones(undo.list);
+    setUndo(null);
   }
 
   // Phones deleted from the catalogue are skipped by the API.
@@ -192,7 +218,7 @@ function Compare() {
           </span>
         </header>
 
-        {selected.length < MAX_COMPARE_PHONES && <PhoneSearch className="compare-add" excludeIds={ids} onPick={handleAdd} />}
+        {selected.length < MAX_COMPARE_PHONES && <ComparePicker excludeIds={ids} onPick={handleAdd} />}
 
         {selected.length < 2 && (
           <div className="compare-empty">
@@ -312,7 +338,19 @@ function Compare() {
           </p>
         )}
 
+        {phones.length >= 2 && <CompareCharts phones={phones} slotsByPhone={slotsByPhone} />}
+
         {phones.length >= 2 && <CompareGallery phones={phones} slots={slots} slotsByPhone={slotsByPhone} />}
+
+        {undo && (
+          <div className="compare-undo" role="status">
+            <span className="compare-undo-text">{undo.text}</span>
+            <button type="button" className="compare-undo-button" onClick={handleUndo}>Undo</button>
+            <button type="button" className="compare-undo-close" aria-label="Dismiss" onClick={() => setUndo(null)}>
+              <Icon name="close" />
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );

@@ -80,6 +80,11 @@ export function removePhoneFromCompare(phoneId) {
   return updatedPhones;
 }
 
+// Puts back a list saved before a removal (Undo).
+export function restoreComparePhones(phones) {
+  save(phones.slice(0, MAX_COMPARE_PHONES));
+}
+
 export function clearComparePhones() {
   localStorage.removeItem(STORAGE_KEY);
   window.dispatchEvent(new Event(COMPARE_EVENT));

@@ -4,7 +4,7 @@ import { createSmartphone, getCatalogue } from "../../api/smartphones";
 import PhoneDetailsForm from "./PhoneDetailsForm";
 import PhoneEditor from "./PhoneEditor";
 import { EmptyNote, LoadState, Pager, Section } from "./adminUi";
-import { phoneName, useAdminData } from "./adminUtils";
+import { phoneName, useAdminData, verifiedText } from "./adminUtils";
 
 const PAGE_SIZE = 20;
 
@@ -110,8 +110,7 @@ export default function PhonesTab({ isAdmin, notify, onChanged }) {
                 <div>
                   <span className="admin-list-title">{phoneName(phone)}</span>
                   <div className="admin-meta">
-                    {phone.verified ? "Verified" : <span className="admin-warning">Not verified</span>}
-                    {phone.releaseDate && ` · ${phone.releaseDate}`}
+                    {phone.verified ? verifiedText(phone) : <span className="admin-warning">Not verified</span>}
                   </div>
                 </div>
               </div>

@@ -20,6 +20,11 @@ export function formatDateTime(value) {
   return value ? dateTimeFormat.format(new Date(value)) : "—";
 }
 
+// "Verified" plus the verification date once the backend sends one (verifiedAt).
+export function verifiedText(phone) {
+  return phone.verifiedAt ? `Verified ${formatDate(phone.verifiedAt)}` : "Verified";
+}
+
 export function phoneName(phone) {
   return phone ? [phone.brandName, phone.modelName].filter(Boolean).join(" ") : "Unknown phone";
 }

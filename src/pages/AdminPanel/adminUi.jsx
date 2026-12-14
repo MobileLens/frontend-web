@@ -21,6 +21,17 @@ export function EmptyNote({ children }) {
   return <p className="admin-empty">{children}</p>;
 }
 
+// Labelled release date for the right side of a phone row (nothing when the phone has none).
+export function ReleaseDate({ value }) {
+  if (!value) return null;
+  return (
+    <div className="admin-release">
+      <span className="admin-release-label">Release date</span>
+      <span className="admin-release-value">{value}</span>
+    </div>
+  );
+}
+
 export function LoadState({ loading, error, errorMessage }) {
   if (error) return <p className="ui-alert ui-alert-error" role="alert">{errorMessage}</p>;
   if (loading) return <p className="admin-empty">Loading…</p>;

@@ -10,7 +10,7 @@ import { formatPhotoSizes, singleSizeWarning } from "../../utils/photoResolution
 import CameraForm from "./CameraForm";
 import { SingleSizeWarning } from "./PhotoSizesEditor";
 import PhoneDetailsForm from "./PhoneDetailsForm";
-import { EmptyNote, LoadState, Section } from "./adminUi";
+import { EmptyNote, LoadState, ReleaseDate, Section } from "./adminUi";
 import { errorText, phoneName, useAdminData, verifiedText } from "./adminUtils";
 
 function cameraSummary(camera) {
@@ -86,6 +86,7 @@ function MergeBox({ phone, onMerged, notify }) {
                 <div className="admin-meta">{item.verified ? verifiedText(item) : "Not verified"}</div>
               </div>
               <div className="ui-actions admin-list-actions">
+                <ReleaseDate value={item.releaseDate} />
                 <button type="button" className="ui-btn ui-btn-small" disabled={busy} onClick={() => merge(item)}>
                   <Icon name="merge" /> Merge into this phone
                 </button>

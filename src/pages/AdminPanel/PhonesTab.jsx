@@ -3,7 +3,7 @@ import Icon from "../../components/Icon/Icon";
 import { createSmartphone, getCatalogue } from "../../api/smartphones";
 import PhoneDetailsForm from "./PhoneDetailsForm";
 import PhoneEditor from "./PhoneEditor";
-import { EmptyNote, LoadState, Pager, Section } from "./adminUi";
+import { EmptyNote, LoadState, Pager, ReleaseDate, Section } from "./adminUi";
 import { phoneName, useAdminData, verifiedText } from "./adminUtils";
 
 const PAGE_SIZE = 20;
@@ -115,6 +115,7 @@ export default function PhonesTab({ isAdmin, notify, onChanged }) {
                 </div>
               </div>
               <div className="ui-actions admin-list-actions">
+                <ReleaseDate value={phone.releaseDate} />
                 <button type="button" className="ui-btn ui-btn-small" onClick={() => setSelectedId(phone.id)}><Icon name="edit" /> Edit</button>
               </div>
             </li>

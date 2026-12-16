@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { resendVerification } from "../../api/auth";
 import Icon from "../Icon/Icon";
+import { errorText } from "../../api/client";
 
 const COOLDOWN_SECONDS = 60;
 
@@ -26,7 +27,7 @@ export default function ResendVerification({ email, startCooling = false }) {
       setSecondsLeft(COOLDOWN_SECONDS);
     } catch (err) {
       console.error(err);
-      setResult({ ok: false, text: err.message || "Could not send the email." });
+      setResult({ ok: false, text: errorText(err, "Could not send the email.") });
     } finally {
       setSending(false);
     }

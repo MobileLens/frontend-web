@@ -55,11 +55,16 @@ export function cameraToForm(camera) {
   return form;
 }
 
-function toNumber(value) {
-  const trimmed = String(value).trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const number = Number(trimmed);
-  return Number.isFinite(number) ? number : NaN;
+// A number as typed: "1.8" or "1,8" (comma decimal), "4000" or "4,000" (thousands). Empty -> null,
+// anything else (two commas, "1e3", "0x10", "12 mm") -> NaN.
+export function toNumber(value) {
+  let text = String(value ?? "").trim();
+  if (text === "") return null;
+
+  if (/^-?\d{1,3}(,\d{3})+$/.test(text)) text = text.replaceAll(",", "");
+  else text = text.replace(",", ".");
+
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
 }
 
 // { spec } ready for the API, or { error } describing the first bad field. Ranges are checked by the backend.

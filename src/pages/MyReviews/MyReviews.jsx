@@ -6,6 +6,7 @@ import Icon from "../../components/Icon/Icon";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
 import { withoutCaptions } from "../../utils/reviewCaptions";
+import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
 
 const PAGE_SIZE = 20;
@@ -26,9 +27,10 @@ export default function MyReviews() {
   const { currentUser, loading: authLoading } = useAuth();
   const userId = currentUser?.id;
 
-  const [reviews, setReviews] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  const [{ reviews, total }, setList] = useState({ reviews: [], total: 0 });
+  // The page to load and whether it adds to the list. "Show more" works out the page from the
+  // reviews shown, so a deleted review (which shifts the server's pages) never makes it skip one.
+  const [request, setRequest] = useState({ page: 1, append: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(location.state?.notice || "");
@@ -43,15 +45,24 @@ export default function MyReviews() {
     if (!userId) return undefined;
     let ignore = false;
 
+    const { page, append } = request;
+
     getMyReviews(page, PAGE_SIZE).then(
       (data) => {
         if (ignore) return;
-        setReviews((current) => {
-          if (page === 1) return data.data;
-          const known = new Set(current.map((item) => item.id));
-          return [...current, ...data.data.filter((item) => !known.has(item.id))];
+
+        setList((current) => {
+          const base = append ? current.reviews : [];
+          const known = new Set(base.map((item) => item.id));
+          const added = data.data.filter((item) => !known.has(item.id));
+          const next = [...base, ...added];
+
+          // a page with nothing new ends the list, whatever the total says
+          return {
+            reviews: next,
+            total: append && added.length === 0 ? next.length : Math.max(data.total, next.length),
+          };
         });
-        setTotal(data.total);
         setLoading(false);
       },
       (err) => {
@@ -65,7 +76,7 @@ export default function MyReviews() {
     return () => {
       ignore = true;
     };
-  }, [page, userId]);
+  }, [request, userId]);
 
   async function handleDelete(review) {
     if (!window.confirm(`Delete “${review.title}” with its comments and photos? This cannot be undone.`)) return;
@@ -75,11 +86,13 @@ export default function MyReviews() {
 
     try {
       await deleteReview(review.id);
-      setReviews((current) => current.filter((item) => item.id !== review.id));
-      setTotal((current) => current - 1);
+      setList((current) => ({
+        reviews: current.reviews.filter((item) => item.id !== review.id),
+        total: current.total - 1,
+      }));
       setNotice("Review deleted.");
     } catch (err) {
-      setError(err.message || "Could not delete the review.");
+      setError(errorText(err, "Could not delete the review."));
     } finally {
       setDeleting(null);
     }
@@ -170,7 +183,8 @@ export default function MyReviews() {
             disabled={loading}
             onClick={() => {
               setLoading(true);
-              setPage((current) => current + 1);
+              setError("");
+              setRequest({ page: Math.floor(reviews.length / PAGE_SIZE) + 1, append: true });
             }}
           >
             {loading ? "Loading…" : "Show more"}

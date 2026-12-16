@@ -6,6 +6,7 @@ import Icon from "../../components/Icon/Icon";
 import PasswordInput from "../../components/PasswordInput/PasswordInput";
 import ResendVerification from "../../components/ResendVerification/ResendVerification";
 import { saveToken } from "../../utils/auth";
+import { errorText } from "../../api/client";
 import "../../styles/auth.css";
 
 function Login() {
@@ -66,7 +67,7 @@ function Login() {
       } else if (err.code === "USER_BANNED") {
         setError("Your account has been banned.");
       } else {
-        setError(err.message || "Login failed.");
+        setError(errorText(err, "Login failed."));
       }
     } finally {
       setLoading(false);

@@ -1,4 +1,4 @@
-import { AUTH_EVENT } from "../utils/auth";
+import { AUTH_EVENT, TOKEN_KEY } from "../utils/auth";
 
 // In-memory cache of read requests, so going back to a page is instant and hovering a link can
 // load its data ahead. Any write through apiFetch empties it (see client.js).
@@ -11,6 +11,8 @@ export function peekCache(key) {
 }
 
 // Concurrent calls for one key share a request. `fresh` skips a stored value (and a request in flight).
+// A reply is only stored while its request is still the key's latest: one that was started before
+// a write emptied the cache (or before a fresher request) holds data from before, so it isn't kept.
 export function cached(key, load, { fresh = false } = {}) {
   if (!fresh) {
     const value = peekCache(key);
@@ -20,19 +22,20 @@ export function cached(key, load, { fresh = false } = {}) {
     if (pending) return pending;
   }
 
-  const promise = load().then(
+  const entry = {};
+  entry.promise = load().then(
     (value) => {
-      entries.set(key, { value, at: Date.now() });
+      if (entries.get(key) === entry) entries.set(key, { value, at: Date.now() });
       return value;
     },
     (error) => {
-      entries.delete(key);
+      if (entries.get(key) === entry) entries.delete(key);
       throw error;
     },
   );
-  entries.set(key, { promise });
+  entries.set(key, entry);
 
-  return promise;
+  return entry.promise;
 }
 
 export function invalidateCache(key) {
@@ -43,5 +46,8 @@ export function clearCache() {
   entries.clear();
 }
 
-// Favourites belong to the signed-in user.
+// Favourites belong to the signed-in user, here or in another tab.
 window.addEventListener(AUTH_EVENT, clearCache);
+window.addEventListener("storage", (event) => {
+  if (event.key === null || event.key === TOKEN_KEY) clearCache();
+});

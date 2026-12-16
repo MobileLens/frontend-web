@@ -8,6 +8,7 @@ import PasswordInput from "../../components/PasswordInput/PasswordInput";
 import ResendVerification from "../../components/ResendVerification/ResendVerification";
 import { saveToken } from "../../utils/auth";
 import { passwordProblem } from "../../utils/password";
+import { errorText } from "../../api/client";
 import "../../styles/auth.css";
 
 function Register() {
@@ -66,7 +67,7 @@ function Register() {
       navigate("/");
     } catch (err) {
       console.error(err);
-      setError(err.message || "Registration failed.");
+      setError(errorText(err, "Registration failed."));
     } finally {
       setLoading(false);
     }

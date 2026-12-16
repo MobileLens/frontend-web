@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { requestPasswordReset } from "../../api/auth";
 import AuthLayout from "../../components/AuthLayout/AuthLayout";
 import Icon from "../../components/Icon/Icon";
+import { errorText } from "../../api/client";
 import "../../styles/auth.css";
 
 function ForgotPassword() {
@@ -27,7 +28,7 @@ function ForgotPassword() {
       setSent(true);
     } catch (err) {
       console.error(err);
-      setError(err.message || "Could not send the reset link.");
+      setError(errorText(err, "Could not send the reset link."));
     } finally {
       setLoading(false);
     }

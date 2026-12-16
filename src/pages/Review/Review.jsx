@@ -19,6 +19,7 @@ import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
 import { splitCaptions } from "../../utils/reviewCaptions";
 import { canPublishReviews } from "../ReviewEditor/reviewDraft";
+import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
 
 const STATUS_LABELS = {
@@ -105,7 +106,7 @@ function Review() {
       // The response has no comments; keep the ones already shown.
       setReview((prev) => ({ ...result.review, comments: prev.comments }));
     } catch (err) {
-      setModerationError(err.message || "Could not change the review status.");
+      setModerationError(errorText(err, "Could not change the review status."));
     } finally {
       setModerating(false);
     }
@@ -125,7 +126,7 @@ function Review() {
         navigate(`/phone/${review.smartphoneId}/reviews`, { replace: true });
       }
     } catch (err) {
-      setModerationError(err.message || "Could not delete the review.");
+      setModerationError(errorText(err, "Could not delete the review."));
       setModerating(false);
     }
   }
@@ -143,7 +144,7 @@ function Review() {
         likeCount: result.likeCount ?? prev.likeCount + (liked ? -1 : 1),
       }));
     } catch (err) {
-      setModerationError(err.message || "Could not update your like.");
+      setModerationError(errorText(err, "Could not update your like."));
     } finally {
       setLiking(false);
     }
@@ -172,7 +173,7 @@ function Review() {
         },
       }));
     } catch (err) {
-      setCommentError(err.message || "Could not post the comment.");
+      setCommentError(errorText(err, "Could not post the comment."));
     } finally {
       setPosting(false);
     }
@@ -193,7 +194,7 @@ function Review() {
         };
       });
     } catch (err) {
-      setCommentError(err.message || "Could not load more comments.");
+      setCommentError(errorText(err, "Could not load more comments."));
     } finally {
       setLoadingMore(false);
     }
@@ -214,7 +215,7 @@ function Review() {
         },
       }));
     } catch (err) {
-      setModerationError(err.message || "Could not delete the comment.");
+      setModerationError(errorText(err, "Could not delete the comment."));
     }
   }
 

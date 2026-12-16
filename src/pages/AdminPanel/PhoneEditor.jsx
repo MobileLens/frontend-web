@@ -101,7 +101,7 @@ function MergeBox({ phone, onMerged, notify }) {
 
 export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChanged }) {
   const loadPhone = useCallback(() => getSmartphoneById(phoneId, { fresh: true }), [phoneId]);
-  const { data: phone, loading, error, reload } = useAdminData(loadPhone);
+  const { data: phone, loading, error, reload, setData } = useAdminData(loadPhone);
 
   const [formVersion, setFormVersion] = useState(0);
   const [editingCameraId, setEditingCameraId] = useState(null);
@@ -112,11 +112,24 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
     onChanged();
   }
 
+  // The details form copies the phone into its own state when it mounts, so it is rebuilt only
+  // once the saved phone has arrived (rebuilding it earlier would show, and later re-send, the old values).
+  async function reloadDetailsForm() {
+    try {
+      const fresh = await getSmartphoneById(phoneId, { fresh: true });
+      setData(fresh);
+      setFormVersion((version) => version + 1);
+    } catch (err) {
+      console.error(err);
+      reload();
+    }
+  }
+
   async function saveDetails(values) {
     await updateSmartphone(phone.id, values);
-    setFormVersion((version) => version + 1);
     notify(phone.verified ? "Phone saved." : "Phone saved and verified.");
-    changed();
+    onChanged();
+    await reloadDetailsForm();
   }
 
   async function saveCamera(camera, spec) {
@@ -163,7 +176,9 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
 
   function handleMerged(source) {
     notify(`Merged ${phoneName(source)} into ${phoneName(phone)}.`);
-    changed();
+    onChanged();
+    // the merged-in model codes have to show in the form, or the next save would drop them
+    reloadDetailsForm();
   }
 
   const back = (

@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 
+import RouteErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
 import Footer from "./components/Footer/Footer";
 import Navbar from "./components/Navbar/Navbar";
 import { PageSkeleton } from "./components/PhoneCard/PhoneCard";
@@ -59,27 +60,29 @@ function App() {
         <ScrollToTop />
         <Navbar />
 
-        <Suspense fallback={<PageSkeleton />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/search" element={<SearchRedirect />} />
-            <Route path="/browse" element={<PhoneBrowse />} />
-            <Route path="/phone/:phoneId" element={<PhoneSpecifications />} />
-            <Route path="/phone/:phoneId/reviews" element={<ReviewThread />} />
-            <Route path="/review/new" element={<ReviewEditor />} />
-            <Route path="/review/:reviewId" element={<Review />} />
-            <Route path="/review/:reviewId/edit" element={<ReviewEditor />} />
-            <Route path="/reviews/mine" element={<MyReviews />} />
-            <Route path="/compare" element={<PhoneComparison />} />
-            <Route path="/favorites" element={<Favorites />} />
-            <Route path="/account" element={<Account />} />
-            <Route path="/admin_panel" element={<AdminPanel />} />
-          </Routes>
-        </Suspense>
+        <RouteErrorBoundary>
+          <Suspense fallback={<PageSkeleton />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/search" element={<SearchRedirect />} />
+              <Route path="/browse" element={<PhoneBrowse />} />
+              <Route path="/phone/:phoneId" element={<PhoneSpecifications />} />
+              <Route path="/phone/:phoneId/reviews" element={<ReviewThread />} />
+              <Route path="/review/new" element={<ReviewEditor />} />
+              <Route path="/review/:reviewId" element={<Review />} />
+              <Route path="/review/:reviewId/edit" element={<ReviewEditor />} />
+              <Route path="/reviews/mine" element={<MyReviews />} />
+              <Route path="/compare" element={<PhoneComparison />} />
+              <Route path="/favorites" element={<Favorites />} />
+              <Route path="/account" element={<Account />} />
+              <Route path="/admin_panel" element={<AdminPanel />} />
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
 
         <Footer />
       </BrowserRouter>

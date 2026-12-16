@@ -52,7 +52,11 @@ function Favorites() {
       await removeFavorite(smartphoneId);
     } catch (err) {
       console.error(err);
-      setFavorites(previous);
+      // Only this phone comes back, in its old place: other removals made meanwhile may have worked.
+      setFavorites((items) => {
+        const shown = new Set(items.map((item) => item.smartphoneId));
+        return previous.filter((item) => item.smartphoneId === smartphoneId || shown.has(item.smartphoneId));
+      });
       setError("Could not remove the phone from favorites.");
     }
   }

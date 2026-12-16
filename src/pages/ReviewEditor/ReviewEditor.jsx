@@ -29,6 +29,7 @@ import {
   saveActions,
   saveNote,
 } from "./reviewDraft";
+import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
 import "./ReviewEditor.css";
 
@@ -383,7 +384,7 @@ export default function ReviewEditor() {
         try {
           patch = { upload: await uploadReviewMedia(photo.file), error: null };
         } catch (err) {
-          patch = { error: UPLOAD_ERRORS[err.code] || err.message || "Could not upload the photo." };
+          patch = { error: UPLOAD_ERRORS[err.code] || errorText(err, "Could not upload the photo.") };
         }
 
         photos = photos.map((item) => (item.key === photo.key ? { ...item, ...patch } : item));
@@ -432,7 +433,7 @@ export default function ReviewEditor() {
       if (err.code === "UPLOAD_NOT_FOUND") {
         setDraft((current) => ({ ...current, photos: current.photos.map((item) => ({ ...item, upload: undefined })) }));
       }
-      setError(SAVE_ERRORS[err.code] || err.message || "Could not save the review.");
+      setError(SAVE_ERRORS[err.code] || errorText(err, "Could not save the review."));
     } finally {
       setSaving(false);
       setProgress("");

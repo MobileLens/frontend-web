@@ -85,14 +85,68 @@ export function encodeFilter(filter) {
   return Object.keys(pruned).length > 0 ? JSON.stringify(pruned) : "";
 }
 
+const isPlainObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const CONSTRAINT_NUMBERS = ["focalMin", "focalMax", "apertureMin", "apertureMax", "sensorFrom", "sensorTo", "resolutionMin"];
+
+function cleanVideo(value) {
+  const video = {};
+  if (!isPlainObject(value)) return video;
+  for (const key of ["width", "fps"]) {
+    if (Number.isFinite(value[key])) video[key] = value[key];
+  }
+  return video;
+}
+
+function cleanConstraint(value) {
+  const constraint = {};
+  if (!isPlainObject(value)) return constraint;
+  for (const key of CONSTRAINT_NUMBERS) {
+    if (Number.isFinite(value[key])) constraint[key] = value[key];
+  }
+  if (Array.isArray(value.ois)) constraint.ois = value.ois.filter((item) => typeof item === "string");
+  if (value.variable === true) constraint.variable = true;
+  if (value.zoom === true) constraint.zoom = true;
+  if (value.video !== undefined) constraint.video = cleanVideo(value.video);
+  return constraint;
+}
+
+// The URL can hold anything (an old link, a hand edit), so every value is checked against the
+// shape the filter code expects; anything else falls back to the default instead of crashing the page.
 export function decodeFilter(text) {
   if (!text) return EMPTY_FILTER;
 
+  let raw;
   try {
-    return { ...EMPTY_FILTER, ...JSON.parse(text) };
+    raw = JSON.parse(text);
   } catch {
     return EMPTY_FILTER;
   }
+  if (!isPlainObject(raw)) return EMPTY_FILTER;
+
+  const lens = {};
+  if (isPlainObject(raw.lens)) {
+    for (const kind of ["wide", ...OPTIONAL_LENSES]) {
+      if (raw.lens[kind] !== undefined) lens[kind] = cleanConstraint(raw.lens[kind]);
+    }
+  }
+  const text_ = (value) => (typeof value === "string" ? value : "");
+
+  return {
+    brands: Array.isArray(raw.brands)
+      ? raw.brands.filter((id) => typeof id === "string" || Number.isFinite(id))
+      : [],
+    allPhones: raw.allPhones === true,
+    releaseFrom: text_(raw.releaseFrom),
+    releaseTo: text_(raw.releaseTo),
+    lenses: Array.isArray(raw.lenses) ? raw.lenses.filter((item) => OPTIONAL_LENSES.includes(item)) : [],
+    lens,
+    anyZoom: raw.anyZoom === true,
+    anyVariable: raw.anyVariable === true,
+    anyVideo: cleanVideo(raw.anyVideo),
+    allVideo: cleanVideo(raw.allVideo),
+    front: cleanConstraint(raw.front),
+    twoFront: raw.twoFront === true,
+  };
 }
 
 // A catalogue link with these filters set, e.g. browseUrl({ brands: [id] }).

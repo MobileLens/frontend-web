@@ -6,6 +6,7 @@ import Icon from "../../components/Icon/Icon";
 import PasswordInput from "../../components/PasswordInput/PasswordInput";
 import PasswordChecklist from "../../components/PasswordInput/PasswordChecklist";
 import { passwordProblem } from "../../utils/password";
+import { errorText } from "../../api/client";
 import "../../styles/auth.css";
 
 // The page behind the link from the reset e-mail: ?token=... or ?error=INVALID_TOKEN.
@@ -33,7 +34,7 @@ function ResetPassword() {
       setDone(true);
     } catch (err) {
       console.error(err);
-      setError(err.message || "Could not change the password. The link may have expired.");
+      setError(errorText(err, "Could not change the password. The link may have expired."));
     } finally {
       setLoading(false);
     }

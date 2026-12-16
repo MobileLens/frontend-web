@@ -17,6 +17,7 @@ export async function registerUser({
 }) {
   return apiFetch("/api/auth/sign-up/email", {
     method: "POST",
+    anonymous: true,
     body: JSON.stringify({
       name,
       username,
@@ -34,6 +35,7 @@ export async function loginUser({
 }) {
   return apiFetch("/api/auth/sign-in/email", {
     method: "POST",
+    anonymous: true,
     body: JSON.stringify({
       email,
       password,
@@ -45,6 +47,7 @@ export async function loginUser({
 export async function resendVerification(email) {
   return apiFetch("/api/auth/send-verification-email", {
     method: "POST",
+    anonymous: true,
     body: JSON.stringify({ email, callbackURL: siteUrl("/login?verified=1") }),
   });
 }
@@ -53,6 +56,7 @@ export async function resendVerification(email) {
 export async function requestPasswordReset(email) {
   return apiFetch("/api/auth/request-password-reset", {
     method: "POST",
+    anonymous: true,
     body: JSON.stringify({ email, redirectTo: siteUrl("/reset-password") }),
   });
 }
@@ -61,6 +65,7 @@ export async function requestPasswordReset(email) {
 export async function resetPassword(token, newPassword) {
   return apiFetch("/api/auth/reset-password", {
     method: "POST",
+    anonymous: true,
     body: JSON.stringify({ token, newPassword }),
   });
 }

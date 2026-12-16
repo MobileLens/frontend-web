@@ -30,10 +30,7 @@ export function phoneName(phone) {
 }
 
 // The backend's message when it sent one, otherwise the fallback.
-export function errorText(err, fallback) {
-  const message = err?.message;
-  return message && !message.startsWith("API error") ? message : fallback;
-}
+export { errorText } from "../../api/client";
 
 /**
  * Loads `load()` on mount and again after reload(). Data stays on screen while reloading.

@@ -12,6 +12,7 @@ import {
   emptyCameraForm,
   formToCamera,
 } from "./cameraSpec";
+import { errorText } from "../../api/client";
 
 const FACING_LABELS = { back: "Back", front: "Front", other: "Other" };
 
@@ -61,7 +62,7 @@ export default function CameraForm({ camera, submitLabel, onSubmit, onCancel }) 
     try {
       await onSubmit(spec);
     } catch (err) {
-      setError(err.message || "Could not save the camera.");
+      setError(errorText(err, "Could not save the camera."));
       setSaving(false);
     }
   }

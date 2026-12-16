@@ -6,6 +6,7 @@ import {
   MAX_COMPARE_PHONES,
   addPhoneToCompare,
   clearComparePhones,
+  forgetMissingComparePhones,
   getComparePhones,
   removePhoneFromCompare,
   restoreComparePhones,
@@ -121,6 +122,7 @@ function Compare() {
   const [details, setDetails] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const ids = selected.map((phone) => phone.id);
   const idsKey = ids.join(",");
@@ -140,6 +142,14 @@ function Compare() {
 
         if (!ignore) {
           setDetails(data);
+
+          // The API skips phones deleted from the catalogue; without this they would stay in the
+          // list with nothing on the page to remove them by.
+          const gone = forgetMissingComparePhones(phoneIds, data.map((phone) => phone.id));
+          if (gone.length > 0) {
+            const names = gone.map((phone) => [phone.brandName, phone.modelName].filter(Boolean).join(" ") || "A phone");
+            setNotice(`${names.join(", ")} ${gone.length === 1 ? "is" : "are"} no longer in the catalogue and ${gone.length === 1 ? "was" : "were"} removed from the comparison.`);
+          }
         }
       } catch (err) {
         console.error(err);
@@ -249,7 +259,8 @@ function Compare() {
           <div className="skeleton compare-skeleton" aria-hidden="true" />
         )}
 
-        {error && <p className="page-status page-status-error">{error}</p>}
+        {notice && <p className="page-status" role="status">{notice}</p>}
+        {error && selected.length >= 2 && <p className="page-status page-status-error">{error}</p>}
 
         {phones.length >= 2 && (
           <div className="compare-table-wrap">

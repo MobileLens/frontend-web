@@ -15,6 +15,7 @@ import PasswordInput from "../../components/PasswordInput/PasswordInput";
 import { useAuth } from "../../context/useAuth";
 import { isLoggedIn, removeToken, saveToken } from "../../utils/auth";
 import { passwordProblem } from "../../utils/password";
+import { errorText } from "../../api/client";
 import "./Account.css";
 
 const ROLE_LABELS = {
@@ -56,7 +57,7 @@ function ProfileSection({ user, onSaved }) {
       await onSaved();
       setFeedback({ type: "success", text: "Profile updated." });
     } catch (err) {
-      setFeedback({ type: "error", text: err.message || "Could not update the profile." });
+      setFeedback({ type: "error", text: errorText(err, "Could not update the profile.") });
     } finally {
       setSaving(false);
     }
@@ -110,7 +111,7 @@ function EmailSection({ user, onSaved }) {
           : "E-mail address changed.",
       });
     } catch (err) {
-      setFeedback({ type: "error", text: err.message || "Could not change the e-mail address." });
+      setFeedback({ type: "error", text: errorText(err, "Could not change the e-mail address.") });
     } finally {
       setSaving(false);
     }
@@ -186,7 +187,7 @@ function PasswordSection() {
       setConfirmPassword("");
       setFeedback({ type: "success", text: "Password changed. Other devices have been signed out." });
     } catch (err) {
-      setFeedback({ type: "error", text: err.message || "Could not change the password." });
+      setFeedback({ type: "error", text: errorText(err, "Could not change the password.") });
     } finally {
       setSaving(false);
     }
@@ -255,7 +256,7 @@ function PromotionSection({ offer, onAnswered }) {
       await answerPromotionOffer(offer.id, decision);
       await onAnswered(decision);
     } catch (err) {
-      setFeedback({ type: "error", text: err.message || "Could not answer the invitation." });
+      setFeedback({ type: "error", text: errorText(err, "Could not answer the invitation.") });
       setBusy(false);
     }
   }
@@ -300,7 +301,7 @@ function DataSection() {
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setFeedback({ type: "error", text: err.message || "Could not export your data." });
+      setFeedback({ type: "error", text: errorText(err, "Could not export your data.") });
     } finally {
       setBusy(false);
     }
@@ -343,7 +344,7 @@ function DeleteSection() {
       removeToken();
       navigate("/");
     } catch (err) {
-      setFeedback({ type: "error", text: err.message || "Could not delete the account." });
+      setFeedback({ type: "error", text: errorText(err, "Could not delete the account.") });
       setBusy(false);
     }
   }
@@ -379,7 +380,7 @@ function DeleteSection() {
 }
 
 function Account() {
-  const { currentUser, loading, refreshUser } = useAuth();
+  const { currentUser, loading, sessionError, refreshUser, retrySession } = useAuth();
   const [offer, setOffer] = useState(null);
   const [offerMessage, setOfferMessage] = useState("");
 
@@ -429,7 +430,23 @@ function Account() {
     );
   }
 
-  if (loading || !currentUser) {
+  if (!currentUser && sessionError && !loading) {
+    return (
+      <main className="page">
+        <div className="page-narrow">
+          <header className="page-header">
+            <h1 className="page-title">Account</h1>
+          </header>
+          <p className="page-status page-status-error">Could not load your account.</p>
+          <div className="ui-actions">
+            <button type="button" className="ui-btn" onClick={retrySession}>Try again</button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!currentUser) {
     return (
       <PageSkeleton />
     );
@@ -454,7 +471,8 @@ function Account() {
 
         {offer && <PromotionSection offer={offer} onAnswered={handleOfferAnswered} />}
 
-        <ProfileSection key={currentUser.username || currentUser.name} user={currentUser} onSaved={refreshUser} />
+        {/* keyed by id, not username: a rename must not remount it and lose its "Profile updated." */}
+        <ProfileSection key={currentUser.id} user={currentUser} onSaved={refreshUser} />
         <EmailSection user={currentUser} onSaved={refreshUser} />
         <PasswordSection />
         <DataSection />

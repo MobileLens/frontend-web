@@ -5,8 +5,10 @@ import { getToken, removeToken } from "../utils/auth";
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 // keepCache: a POST that changes nothing shown in the app (a search, a counted view).
-export async function apiFetch(endpoint, { keepCache = false, ...options } = {}) {
-  const token = getToken();
+// anonymous: send no token (signing in, signing up, password reset), so a 401 there - a wrong
+// password - never signs out a session that is already stored.
+export async function apiFetch(endpoint, { keepCache = false, anonymous = false, ...options } = {}) {
+  const token = anonymous ? null : getToken();
 
   const headers = {
     "Accept-Language": "en",
@@ -21,10 +23,18 @@ export async function apiFetch(endpoint, { keepCache = false, ...options } = {})
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(API_URL + endpoint, {
-    ...options,
-    headers,
-  });
+  let response;
+  try {
+    response = await fetch(API_URL + endpoint, {
+      ...options,
+      headers,
+    });
+  } catch (cause) {
+    // Offline, DNS, CORS...: the browser's own text ("Failed to fetch", "Load failed") means nothing to users.
+    const error = new Error("API error: network", { cause });
+    error.network = true;
+    throw error;
+  }
 
   if (!response.ok) {
     // Expired or revoked session (e.g. after a ban). Only when a token was sent,
@@ -65,4 +75,13 @@ export async function apiFetch(endpoint, { keepCache = false, ...options } = {})
   }
 
   return response.json();
+}
+
+// What to tell the user about a failed request: the backend's own message when it sent one,
+// otherwise `fallback` (never "API error: 500" or the browser's network error text).
+// Errors the app throws itself (no "API error" prefix) keep their message.
+export function errorText(err, fallback) {
+  if (err?.network) return `${fallback} Check your connection and try again.`;
+  const message = err?.message;
+  return message && !message.startsWith("API error") ? message : fallback;
 }

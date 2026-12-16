@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useParams, Link } from "react-router-dom";
 
 import {
   getSmartphoneById,
-  getSmartphonePhotos,
   peekSmartphone,
   recordSmartphoneView,
 } from "../../api/smartphones";
@@ -26,6 +25,7 @@ import {
   photoCaption,
 } from "../../utils/format";
 import { useCompareList } from "../../utils/useCompareList";
+import { usePagedPhotos } from "../../utils/usePagedPhotos";
 import "./PhoneSpecifications.css";
 
 const PHOTOS_PER_PAGE = 12;
@@ -40,39 +40,8 @@ function lensTabName(camera) {
 
 function SamplePhotos({ phoneId, cameras }) {
   const [viewerIndex, setViewerIndex] = useState(null);
-  const [photos, setPhotos] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let ignore = false;
-
-    getSmartphonePhotos(phoneId, page, PHOTOS_PER_PAGE).then(
-      (data) => {
-        if (ignore) return;
-        setPhotos((prev) => (page === 1 ? data.data : [...prev, ...data.data]));
-        setTotal(data.total);
-        setLoading(false);
-      },
-      (err) => {
-        console.error(err);
-        if (ignore) return;
-        setError("Could not load sample photos.");
-        setLoading(false);
-      },
-    );
-
-    return () => {
-      ignore = true;
-    };
-  }, [phoneId, page]);
-
-  const showMore = useCallback(() => {
-    setLoading(true);
-    setPage((current) => current + 1);
-  }, []);
+  const { photos, total, loading, error, hasMore, showMore, viewerLoadMore } =
+    usePagedPhotos(phoneId, PHOTOS_PER_PAGE);
 
   return (
     <section className="phone-section">
@@ -81,7 +50,7 @@ function SamplePhotos({ phoneId, cameras }) {
           photos={photos}
           initialIndex={viewerIndex}
           total={total}
-          onLoadMore={showMore}
+          onLoadMore={viewerLoadMore}
           loadingMore={loading}
           cameras={shotCameras(cameras)}
           onClose={() => setViewerIndex(null)}
@@ -92,7 +61,11 @@ function SamplePhotos({ phoneId, cameras }) {
         Sample Photos {total > 0 && <span className="section-count">{total}</span>}
       </h2>
 
-      {error && <p className="section-empty section-error">{error}</p>}
+      {error && (
+        <p className="section-empty section-error">
+          {photos.length > 0 ? "Could not load more sample photos." : "Could not load sample photos."}
+        </p>
+      )}
 
       {!error && !loading && photos.length === 0 && (
         <p className="section-empty">No verified sample photos yet.</p>
@@ -134,9 +107,9 @@ function SamplePhotos({ phoneId, cameras }) {
         </ul>
       )}
 
-      {photos.length < total && (
+      {hasMore && (
         <button type="button" className="ui-btn ui-btn-small photo-more" disabled={loading} onClick={showMore}>
-          <Icon name="camera" /> {loading ? "Loading…" : "Show more photos"}
+          <Icon name="camera" /> {loading ? "Loading…" : error ? "Try again" : "Show more photos"}
         </button>
       )}
     </section>

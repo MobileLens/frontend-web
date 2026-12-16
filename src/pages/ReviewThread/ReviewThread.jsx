@@ -6,10 +6,9 @@ import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { getSmartphoneById } from "../../api/smartphones";
 import { getReviewsBySmartphoneId } from "../../api/reviews";
 import { useAuth } from "../../context/useAuth";
+import { formatDate } from "../../utils/format";
 import { withoutCaptions } from "../../utils/reviewCaptions";
 import "../../styles/reviews.css";
-
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
 
 // The backend's ?comparison= filter.
 const FILTERS = [
@@ -47,7 +46,10 @@ function ReviewThread() {
         setReviews(reviewsData);
       } catch (err) {
         console.error(err);
-        if (!ignore) setError("Could not load reviews.");
+        if (ignore) return;
+        setError("Could not load reviews.");
+        // The previous filter's reviews aren't left listed under the new one.
+        setReviews([]);
       } finally {
         if (!ignore) setLoadedKey(`${phoneId}|${filter}`);
       }
@@ -80,9 +82,11 @@ function ReviewThread() {
         <div className="page-header review-thread-header">
           <div>
             <h1 className="page-title">Reviews</h1>
-            <span className="page-subtitle">
-              {reviews.length} {reviews.length === 1 ? "review" : "reviews"} mentioning {phoneName}
-            </span>
+            {!error && (
+              <span className="page-subtitle">
+                {reviews.length} {reviews.length === 1 ? "review" : "reviews"} mentioning {phoneName}
+              </span>
+            )}
           </div>
           {currentUser ? (
             <Link to={writeLink} className="ui-btn ui-btn-primary"><Icon name="edit" /> Write a review</Link>
@@ -120,6 +124,7 @@ function ReviewThread() {
           <ul className={`review-list ${updating ? "is-updating" : ""}`} aria-busy={updating}>
             {reviews.map((review) => {
               const excerpt = withoutCaptions(review.excerpt);
+              const updatedAt = formatDate(review.updatedAt);
 
               return (
                 <li key={review.id}>
@@ -134,7 +139,7 @@ function ReviewThread() {
                       <h2 className="review-card-title">{review.title}</h2>
                       {excerpt && <p className="review-card-excerpt">{excerpt}</p>}
                       <p className="review-meta">
-                        {review.authorName || "A deleted user"} · {dateFormat.format(new Date(review.updatedAt))}
+                        {review.authorName || "A deleted user"}{updatedAt && ` · ${updatedAt}`}
                         {" · "}{review.likeCount} {review.likeCount === 1 ? "like" : "likes"}
                         {" · "}{review.commentCount} {review.commentCount === 1 ? "comment" : "comments"}
                       </p>

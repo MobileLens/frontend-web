@@ -3,9 +3,12 @@ import { removeToken } from "../utils/auth";
 
 // Where the backend sends the browser after a link from an e-mail. It has to be a full URL, or the
 // backend treats it as a path on its own domain. Only the deployed site is a trusted origin, so the
-// dev server leaves it out and the backend's default applies.
+// dev server leaves it out and the backend's default applies. path starts with "/" and is inside the
+// app, so it goes under the Vite base ("/repo/" when hosted at <user>.github.io/repo/).
 export function siteUrl(path) {
-  return import.meta.env.DEV ? undefined : new URL(path, window.location.origin).href;
+  if (import.meta.env.DEV) return undefined;
+  const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
+  return new URL(base + path, window.location.origin).href;
 }
 
 // Returns { token, user }. token is null when the backend requires e-mail verification.

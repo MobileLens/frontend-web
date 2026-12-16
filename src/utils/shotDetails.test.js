@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { shotCameras, shotDetails } from "./shotDetails.js";
+import { photoCaption } from "./format.js";
+import { formatDigitalZoom, formatShutterSpeed, shotCameras, shotDetails } from "./shotDetails.js";
 
 // Xiaomi 12 (crop factors as in the catalogue).
 const CAMERAS = [
@@ -49,4 +50,16 @@ test("without the camera only the EXIF values; nothing known -> null", () => {
     aperture: null, shutter: null, iso: null, focalLength: "5.59 mm", equivalent: null, zoom: null, digitalZoom: null,
   });
   assert.equal(shotDetails({ exifDigitalZoom: 2 }), null);
+});
+
+test("shutter and digital zoom read the same on a tile caption and in the viewer", () => {
+  assert.equal(formatShutterSpeed(1 / 120), "1/120 s");
+  assert.equal(formatShutterSpeed(1 / 3), "1/3 s");
+  assert.equal(formatShutterSpeed(0.4), "0.4 s");
+  assert.equal(formatShutterSpeed(0.6), "0.6 s");
+  assert.equal(formatShutterSpeed(0.7), "0.7 s");
+  assert.equal(formatShutterSpeed(0), null);
+  assert.equal(formatDigitalZoom(1.02), null);
+  assert.equal(formatDigitalZoom(2), "2× digital");
+  assert.equal(photoCaption({ exifShutterSpeed: 0.7, exifDigitalZoom: 1.02 }), "0.7 s");
 });

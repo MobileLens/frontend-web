@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canPublishReviews, contentMarkdown, draftFromReview, editChanges, saveActions } from "./reviewDraft.js";
+import { addPhotos, canPublishReviews, contentMarkdown, draftFromReview, editChanges, saveActions } from "./reviewDraft.js";
 
 const review = {
   id: "r1",
@@ -72,4 +72,10 @@ test("reviewers and staff publish their own reviews", () => {
   assert.equal(canPublishReviews("reviewer"), true);
   assert.equal(canPublishReviews("admin"), true);
   assert.equal(canPublishReviews(undefined), false);
+});
+
+test("photos are added up to the limit, counted against the list as it is then", () => {
+  assert.deepEqual(addPhotos(["a"], ["b", "c"], 3), { photos: ["a", "b", "c"], leftOut: [] });
+  assert.deepEqual(addPhotos(["a", "b"], ["c", "d"], 3), { photos: ["a", "b", "c"], leftOut: ["d"] });
+  assert.deepEqual(addPhotos(["a", "b", "c", "d"], ["e"], 3), { photos: ["a", "b", "c", "d"], leftOut: ["e"] });
 });

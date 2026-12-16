@@ -12,7 +12,7 @@ import {
   unbanUser,
 } from "../../api/admin";
 import { DataTable, EmptyNote, Field, LoadState, Pager, Section } from "./adminUi";
-import { ROLES, ROLE_LABELS, errorText, formatDate, formatDateTime, useAdminData } from "./adminUtils";
+import { ROLES, ROLE_LABELS, errorText, formatDate, formatDateTime, useAdminData, useBusyIds } from "./adminUtils";
 
 const PAGE_SIZE = 25;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -32,6 +32,11 @@ const PROMOTION_STATUS = {
   rejected: "Declined",
   cancelled: "Cancelled",
 };
+
+function offerStatus(offer) {
+  const status = PROMOTION_STATUS[offer.status] || offer.status || "Unknown";
+  return offer.respondedAt ? `${status} (${formatDate(offer.respondedAt)})` : status;
+}
 
 function banStatus(ban) {
   if (ban.active) return "Active";
@@ -124,7 +129,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
   const [showDeleted, setShowDeleted] = useState(false);
   const [page, setPage] = useState(1);
   const [banningId, setBanningId] = useState(null);
-  const [busyId, setBusyId] = useState(null);
+  const { isBusy, run: runFor } = useBusyIds();
 
   const names = new Map((users.data || []).map((user) => [user.id, user.username ? `${user.name} (@${user.username})` : user.name]));
   const nameOf = (id) => (id ? names.get(id) || "Unknown user" : "—");
@@ -142,18 +147,16 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
     onChanged();
   }
 
-  async function run(userId, action, successText, failText) {
-    setBusyId(userId);
-
-    try {
-      const result = await action();
-      notify(typeof successText === "function" ? successText(result) : successText);
-      refreshAll();
-    } catch (err) {
-      notify(errorText(err, failText), "error");
-    } finally {
-      setBusyId(null);
-    }
+  function run(userId, action, successText, failText) {
+    runFor(userId, async () => {
+      try {
+        const result = await action();
+        notify(typeof successText === "function" ? successText(result) : successText);
+        refreshAll();
+      } catch (err) {
+        notify(errorText(err, failText), "error");
+      }
+    });
   }
 
   function setRole(user, role) {
@@ -204,7 +207,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
 
     const self = user.id === currentUser?.id;
     const banned = activeBans.has(user.id);
-    const busy = busyId === user.id;
+    const busy = isBusy(user.id);
 
     if (!isAdmin) {
       // Moderators can only offer the reviewer role.
@@ -292,7 +295,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
           </p>
         )}
 
-        <LoadState loading={users.loading} error={users.error} errorMessage="Could not load users." />
+        <LoadState loading={users.loading} reloading={users.reloading} error={users.error} errorMessage="Could not load users." />
         {users.data && visible.length === 0 && <EmptyNote>No users match.</EmptyNote>}
 
         {pageRows.length > 0 && (
@@ -348,7 +351,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
       </Section>
 
       <Section title="Reviewer offers">
-        <LoadState loading={promotions.loading} error={promotions.error} errorMessage="Could not load offers." />
+        <LoadState loading={promotions.loading} reloading={promotions.reloading} error={promotions.error} errorMessage="Could not load offers." />
         {promotions.data && (
           <DataTable
             rows={promotions.data}
@@ -360,14 +363,14 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
               {
                 key: "status",
                 label: "Status",
-                render: (row) => PROMOTION_STATUS[row.status] + (row.respondedAt ? ` (${formatDate(row.respondedAt)})` : ""),
+                render: offerStatus,
               },
               {
                 key: "actions",
                 label: "",
                 render: (row) =>
                   row.status === "pending" && (isAdmin || row.offeredBy === currentUser?.id) && (
-                    <button type="button" className="ui-btn ui-btn-small" disabled={busyId === row.userId} onClick={() => cancelOffer(row)}>
+                    <button type="button" className="ui-btn ui-btn-small" disabled={isBusy(row.userId)} onClick={() => cancelOffer(row)}>
                       <Icon name="close" /> Withdraw
                     </button>
                   ),
@@ -380,7 +383,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
       {isAdmin && (
         <>
           <Section title="Bans">
-            <LoadState loading={bans.loading} error={bans.error} errorMessage="Could not load bans." />
+            <LoadState loading={bans.loading} reloading={bans.reloading} error={bans.error} errorMessage="Could not load bans." />
             {bans.data && (
               <DataTable
                 rows={bans.data}
@@ -400,7 +403,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
                         <button
                           type="button"
                           className="ui-btn ui-btn-small"
-                          disabled={busyId === row.userId}
+                          disabled={isBusy(row.userId)}
                           onClick={() => unban({ id: row.userId, name: row.userName })}
                         >
                           <Icon name="check" /> Unban
@@ -413,7 +416,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
           </Section>
 
           <Section title="Role changes">
-            <LoadState loading={roleLog.loading} error={roleLog.error} errorMessage="Could not load the role log." />
+            <LoadState loading={roleLog.loading} reloading={roleLog.reloading} error={roleLog.error} errorMessage="Could not load the role log." />
             {roleLog.data && (
               <DataTable
                 rows={[...roleLog.data].sort((a, b) => new Date(b.changedAt) - new Date(a.changedAt))}

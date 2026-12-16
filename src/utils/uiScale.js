@@ -25,16 +25,30 @@ export function setUiScale(scale) {
     // private mode: the choice lasts until the page is reloaded
   }
 
+  applyUiScale(scale);
+  window.dispatchEvent(new Event(SCALE_EVENT));
+}
+
+function applyUiScale(scale) {
   if (scale === 1) {
     document.documentElement.style.removeProperty("--ui-scale");
   } else {
     document.documentElement.style.setProperty("--ui-scale", String(scale));
   }
-
-  window.dispatchEvent(new Event(SCALE_EVENT));
 }
 
+// SCALE_EVENT covers this tab; the storage event a choice made in another tab (key null: storage cleared).
 export function subscribeUiScale(listener) {
+  function onStorage(event) {
+    if (event.key !== null && event.key !== STORAGE_KEY) return;
+    applyUiScale(getUiScale());
+    listener();
+  }
+
   window.addEventListener(SCALE_EVENT, listener);
-  return () => window.removeEventListener(SCALE_EVENT, listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(SCALE_EVENT, listener);
+    window.removeEventListener("storage", onStorage);
+  };
 }

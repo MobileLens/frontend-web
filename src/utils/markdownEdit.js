@@ -2,6 +2,13 @@
 // four formats as the mobile editors: **bold**, *italic*, "## " headings and "- " lists.
 // Each returns { text, start, end }: the new text and the selection to restore.
 
+// The number of "*" in a row going left from `from` (step -1) or right from it (step 1), up to `limit`.
+function starRun(text, from, step, limit) {
+  let count = 0;
+  while (count < limit && text[step < 0 ? from - count - 1 : from + count] === "*") count += 1;
+  return count;
+}
+
 // Bold or italic around the selection; pressed again on marked text, the marks come off.
 export function toggleInline(text, start, end, marker, placeholder) {
   // Spaces at the ends of the selection stay outside the marks ("** a **" isn't bold).
@@ -9,17 +16,33 @@ export function toggleInline(text, start, end, marker, placeholder) {
   while (end > start && /\s/.test(text[end - 1])) end -= 1;
 
   const size = marker.length;
-  const before = text.slice(start - size, start);
-  const after = text.slice(end, end + size);
-  // Italic "*" next to a bold "**" is part of the bold mark, not an italic one.
-  const isMarked = before === marker && after === marker
-    && (size === 2 || (text[start - 2] !== "*" && text[end + 1] !== "*"));
+  // The marks can be just outside the selection ("**|good|**") or selected with the word
+  // ("|**good**|"), so the "*" on each side are counted in both places. A run of three is bold
+  // and italic: "**" is in it when it has two or more, "*" when the count is odd.
+  const before = starRun(text, start, -1, start);
+  const after = starRun(text, end, 1, text.length - end);
+  let lead = starRun(text, start, 1, end - start);
+  let trail = starRun(text, end, -1, end - start - lead);
+  // A selection of only "*" has no word to unwrap.
+  if (lead + trail === end - start) lead = trail = 0;
+
+  const left = before + lead;
+  const right = trail + after;
+  const isMarked = size === 2 ? left >= 2 && right >= 2 : left % 2 === 1 && right % 2 === 1;
 
   if (isMarked) {
+    // The marks inside the selection come off first, so what stays selected is still marked text.
+    const leadOff = Math.min(lead, size);
+    const trailOff = Math.min(trail, size);
+    const keptBefore = before - (size - leadOff);
+    const keptAfter = after - (size - trailOff);
+    const selected = text.slice(start, end).slice(leadOff, end - start - trailOff);
+    const from = start - before + keptBefore;
+
     return {
-      text: text.slice(0, start - size) + text.slice(start, end) + text.slice(end + size),
-      start: start - size,
-      end: end - size,
+      text: text.slice(0, start - before) + "*".repeat(keptBefore) + selected + "*".repeat(keptAfter) + text.slice(end + after),
+      start: from,
+      end: from + selected.length,
     };
   }
 
@@ -43,10 +66,15 @@ export function toggleLinePrefix(text, start, end, prefix) {
   const lineEnd = nextBreak === -1 ? text.length : nextBreak;
 
   const lines = text.slice(lineStart, lineEnd).split("\n");
-  const allHaveIt = lines.every((line) => line.startsWith(prefix));
+  // Empty lines between paragraphs are left alone (no "- " on them, and they don't stop a list
+  // from being turned off), unless nothing else is selected: "- " on an empty line starts a list.
+  const isBlank = (line) => !line.trim();
+  const skipBlank = lines.some((line) => !isBlank(line));
+  const allHaveIt = lines.every((line) => (skipBlank && isBlank(line)) || line.startsWith(prefix));
 
   const changed = lines
     .map((line) => {
+      if (skipBlank && isBlank(line)) return line;
       if (allHaveIt) return line.slice(prefix.length);
       if (line.startsWith(prefix)) return line;
       // A heading turned into a list item (or the other way) loses its old mark.

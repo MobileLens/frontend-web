@@ -10,6 +10,14 @@ export function peekCache(key) {
   return entry && "value" in entry && Date.now() - entry.at < TTL_MS ? entry.value : undefined;
 }
 
+// Drops stored values past their TTL, so every filter combination and hovered link searched in a
+// long session doesn't stay in memory. Requests in flight (no value yet) are left alone.
+function evictExpired(now) {
+  for (const [key, entry] of entries) {
+    if ("value" in entry && now - entry.at >= TTL_MS) entries.delete(key);
+  }
+}
+
 // Concurrent calls for one key share a request. `fresh` skips a stored value (and a request in flight).
 // A reply is only stored while its request is still the key's latest: one that was started before
 // a write emptied the cache (or before a fresher request) holds data from before, so it isn't kept.
@@ -25,7 +33,11 @@ export function cached(key, load, { fresh = false } = {}) {
   const entry = {};
   entry.promise = load().then(
     (value) => {
-      if (entries.get(key) === entry) entries.set(key, { value, at: Date.now() });
+      if (entries.get(key) === entry) {
+        const now = Date.now();
+        evictExpired(now);
+        entries.set(key, { value, at: now });
+      }
       return value;
     },
     (error) => {

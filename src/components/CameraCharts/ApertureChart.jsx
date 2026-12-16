@@ -8,6 +8,8 @@ import SeriesMarker, { MarkerShape } from "./SeriesMarker";
 const HIT_DISTANCE = 22;
 const formatTick = (value) => String(Number(value.toFixed(1)));
 
+const sameCamera = (a, b) => a.camera === b.camera || (a.camera?.id != null && a.camera.id === b.camera?.id);
+
 function segmentDistance(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1;
   const dy = y2 - y1;
@@ -32,9 +34,13 @@ export default function ApertureChart({ chart, lensLabel, onPick, hint = "Point 
   const x = (value) => plot.left + logPosition(value, chart.xDomain) * (plot.right - plot.left);
   const y = (value) => plot.bottom - logPosition(value, chart.yDomain) * (plot.bottom - plot.top);
 
-  // The pinned lens may come from an older chart (another phone set): match it by camera.
-  const pinnedLens = pinned && chart.lenses.find((lens) => lens.camera === pinned.camera);
-  const active = hovered ?? pinnedLens ?? null;
+  // The parent rebuilds the chart on every render, so a kept lens is an older copy: match it by
+  // camera, never by identity (the pinned one may even come from another phone set).
+  const current = (kept) =>
+    kept && (chart.lenses.find((lens) => sameCamera(lens, kept) && lens.seriesIndex === kept.seriesIndex)
+      ?? chart.lenses.find((lens) => sameCamera(lens, kept)));
+  const active = current(hovered) ?? current(pinned) ?? null;
+  const isActive = (lens) => active != null && sameCamera(lens, active) && lens.seriesIndex === active.seriesIndex;
 
   function nearest(event) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -115,7 +121,7 @@ export default function ApertureChart({ chart, lensLabel, onPick, hint = "Point 
               const segment = lens.shape !== "point";
 
               return (
-                <g key={`${lens.seriesIndex}-${lens.camera.id}`} className={`chart-lens ${series} ${lens.selected ? "is-selected" : ""} ${active === lens ? "is-active" : ""}`}>
+                <g key={`${lens.seriesIndex}-${lens.camera.id}`} className={`chart-lens ${series} ${lens.selected ? "is-selected" : ""} ${isActive(lens) ? "is-active" : ""}`}>
                   {segment && (
                     <line
                       className={`chart-lens-line ${lens.shape === "aperture" ? "is-dashed" : ""}`}
@@ -127,7 +133,7 @@ export default function ApertureChart({ chart, lensLabel, onPick, hint = "Point 
                   )}
                   <MarkerShape index={lens.seriesIndex} x={x(lens.x1)} y={y(lens.y1)} r={r} className="chart-mark-fill" />
                   {segment && <MarkerShape index={lens.seriesIndex} x={x(lens.x2)} y={y(lens.y2)} r={r} className="chart-mark-fill" />}
-                  {active === lens && <circle className="chart-mark-ring" cx={x(lens.x1)} cy={y(lens.y1)} r={r + 4} />}
+                  {isActive(lens) && <circle className="chart-mark-ring" cx={x(lens.x1)} cy={y(lens.y1)} r={r + 4} />}
                 </g>
               );
             })}

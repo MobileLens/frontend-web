@@ -138,6 +138,12 @@
   color: var(--text-secondary);
 }
 
+/* Wyniki poprzedniego wyszukiwania, gdy ładuje się następne */
+.admin-stale {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
 .admin-hint {
   font-size: 0.8rem;
   color: var(--text-secondary);

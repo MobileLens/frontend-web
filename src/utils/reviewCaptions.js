@@ -96,17 +96,24 @@ export function splitCaptions(markdown) {
   return { body: paragraphs.join("\n\n"), captions };
 }
 
+const CAPTION_START = new RegExp(`Photo 1: (?:Shot on|${UNKNOWN_SOURCE})`, "g");
+
 // An excerpt up to where the captions begin (it may end half way through them, without the italic
-// marks).
+// marks). The backend's excerpt is flat text (no italic marks or line breaks), so the caption block
+// can follow anything: "…sharp zoom Photo 1: Shot on…". It ends the text, so the last "Photo 1:" is
+// taken, unless it plainly continues a sentence ("Tip: Photo 1: Shot on a tripod" is the review's own).
 export function withoutCaptions(text) {
   if (!text) return text;
 
-  const starts = ["Photo 1: Shot on", `Photo 1: ${UNKNOWN_SOURCE}`]
-    .map((start) => text.indexOf(start))
-    .filter((index) => index >= 0);
-  if (starts.length === 0) return text;
+  let cut = -1;
+  for (const match of text.matchAll(CAPTION_START)) {
+    const before = text.slice(0, match.index).replace(/[\s*]+$/, "");
+    if (/[:,(]$/.test(before)) continue;
+    cut = match.index;
+  }
+  if (cut < 0) return text;
 
-  let cut = Math.min(...starts);
+  // the italic mark belongs to the caption
   if (cut > 0 && text[cut - 1] === "*") cut -= 1;
   return text.slice(0, cut).trim();
 }

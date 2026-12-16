@@ -17,11 +17,13 @@ import PhotoViewer from "../../components/PhotoViewer/PhotoViewer";
 import { openInViewer } from "../../components/PhotoViewer/openInViewer";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
+import { formatDateTime } from "../../utils/format";
 import { splitCaptions } from "../../utils/reviewCaptions";
 import { canPublishReviews } from "../ReviewEditor/reviewDraft";
 import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
 
+// The badge above the title marks a review that isn't public; a published one needs none.
 const STATUS_LABELS = {
   draft: "Draft",
   pending: "Waiting for verification",
@@ -38,8 +40,6 @@ const AUTHOR_NOTES = {
 
 const COMMENT_MAX = 2000;
 const COMMENTS_PER_PAGE = 50; // the same as the first page in getReviewById
-
-const dateTimeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
 function phoneLabel(phone) {
   return [phone.brandName, phone.modelName].filter(Boolean).join(" ");
@@ -74,26 +74,31 @@ function Review() {
   const [posting, setPosting] = useState(false);
   const [commentError, setCommentError] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState("");
   const [viewerIndex, setViewerIndex] = useState(null);
 
   useEffect(() => {
+    let ignore = false;
+
     async function loadReview() {
       setLoading(true);
       setError("");
 
       try {
-        setReview(await getReviewById(reviewId));
+        const data = await getReviewById(reviewId);
+        if (!ignore) setReview(data);
       } catch (reviewError) {
         console.error("Could not load review:", reviewError);
-        setError(
-          reviewError.status === 404 ? "Review not found." : "Could not load review."
-        );
+        if (!ignore) setError(reviewError.status === 404 ? "Review not found." : "Could not load review.");
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     }
 
     loadReview();
+    return () => {
+      ignore = true;
+    };
   }, [reviewId]);
 
   async function changeStatus(status) {
@@ -164,7 +169,6 @@ function Review() {
       setCommentText("");
       setReview((prev) => ({
         ...prev,
-        commentCount: prev.commentCount + 1,
         comments: {
           ...prev.comments,
           // Comments run oldest first, so with more pages to load the new one isn't next in line.
@@ -181,6 +185,7 @@ function Review() {
 
   async function loadMoreComments() {
     setLoadingMore(true);
+    setMoreError("");
 
     try {
       const page = Math.floor(review.comments.data.length / COMMENTS_PER_PAGE) + 1;
@@ -194,7 +199,7 @@ function Review() {
         };
       });
     } catch (err) {
-      setCommentError(errorText(err, "Could not load more comments."));
+      setMoreError(errorText(err, "Could not load more comments."));
     } finally {
       setLoadingMore(false);
     }
@@ -207,7 +212,6 @@ function Review() {
       await deleteComment(comment.id);
       setReview((prev) => ({
         ...prev,
-        commentCount: prev.commentCount - 1,
         comments: {
           ...prev.comments,
           data: prev.comments.data.filter((item) => item.id !== comment.id),
@@ -228,6 +232,9 @@ function Review() {
   }
 
   const comments = review.comments?.data || [];
+  const updatedAt = formatDateTime(review.updatedAt);
+  // Logging in comes back to this review.
+  const loginState = { from: location.pathname + location.search };
   const isAuthor = Boolean(currentUser) && review.authorId === currentUser.id;
   const canPublish = canPublishReviews(currentUser?.role);
   // The automatic captions at the end of the text ("*Photo 1: Shot on …*") go under the photos.
@@ -352,7 +359,7 @@ function Review() {
             ))}
           </p>
           <p className="review-meta">
-            By {review.authorName || "a deleted user"} · {dateTimeFormat.format(new Date(review.updatedAt))}
+            By {review.authorName || "a deleted user"}{updatedAt && ` · ${updatedAt}`}
           </p>
         </header>
 
@@ -373,7 +380,7 @@ function Review() {
                 <Icon name="thumbUp" /> {review.likedByMe ? "Liked" : "Like"} · {review.likeCount}
               </button>
             ) : (
-              <Link to="/login" className="ui-btn" title="Log in to like this review">
+              <Link to="/login" state={loginState} className="ui-btn" title="Log in to like this review">
                 <Icon name="thumbUp" /> Like · {review.likeCount}
               </Link>
             )}
@@ -428,7 +435,7 @@ function Review() {
               </form>
             ) : (
               <p className="page-subtitle review-comment-login">
-                <Link to="/login" className="text-link">Log in</Link> to join the discussion.
+                <Link to="/login" state={loginState} className="text-link">Log in</Link> to join the discussion.
               </p>
             )}
 
@@ -440,7 +447,9 @@ function Review() {
                   <li key={comment.id} className="review-comment">
                     <div className="review-comment-head">
                       <strong>{comment.authorName}</strong>
-                      <time dateTime={comment.createdAt}>{dateTimeFormat.format(new Date(comment.createdAt))}</time>
+                      {formatDateTime(comment.createdAt) && (
+                        <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>
+                      )}
                       {(isAdmin || comment.authorId === currentUser?.id) && (
                         <button type="button" className="ui-btn ui-btn-small review-comment-delete" onClick={() => handleDeleteComment(comment)}>
                           <Icon name="trash" /> Delete
@@ -458,6 +467,9 @@ function Review() {
                 <Icon name="comment" /> {loadingMore ? "Loading…" : "Show more comments"}
               </button>
             )}
+
+            {/* Here, not in the comment form, so visitors who aren't logged in see it too. */}
+            {moreError && <p className="ui-alert ui-alert-error" role="alert">{moreError}</p>}
           </section>
         )}
       </article>

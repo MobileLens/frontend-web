@@ -55,7 +55,7 @@ function groupByPhone(cameras) {
 // Brand, model, date, codes and image of the phone, corrected before its cameras go public.
 function PhoneEditBox({ phoneId, notify, onSaved, onCancel }) {
   const load = useCallback(() => getSmartphoneById(phoneId, { fresh: true }), [phoneId]);
-  const { data: phone, loading, error } = useAdminData(load);
+  const { data: phone, loading, reloading, error } = useAdminData(load);
 
   async function save(values) {
     await updateSmartphone(phoneId, values);
@@ -65,7 +65,7 @@ function PhoneEditBox({ phoneId, notify, onSaved, onCancel }) {
 
   return (
     <div className="admin-submission-form">
-      <LoadState loading={loading} error={error} errorMessage="Could not load the phone." />
+      <LoadState loading={loading} reloading={reloading} error={error} errorMessage="Could not load the phone." />
       {phone && (
         <PhoneDetailsForm
           phone={phone}
@@ -78,12 +78,15 @@ function PhoneEditBox({ phoneId, notify, onSaved, onCancel }) {
   );
 }
 
-function PhoneGroup({ group, notify, onDropped, onPhoneChanged, decide }) {
+function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decide }) {
   const [editingPhone, setEditingPhone] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
 
   async function quickDecide(camera, status) {
+    const label = CAMERA_TYPE_LABELS[camera.type] || "camera";
+    if (status === "rejected" && !window.confirm(`Reject the ${label} submission for ${phoneName(group.phone)}? This cannot be undone.`)) return;
+
     setBusy(true);
 
     try {
@@ -96,19 +99,23 @@ function PhoneGroup({ group, notify, onDropped, onPhoneChanged, decide }) {
   }
 
   // One at a time: the backend refuses a camera that duplicates one approved a moment ago.
+  // The dashboard is refreshed once at the end, not once per camera.
   async function approveAll() {
     setBusy(true);
     let approved = 0;
+    let dropped = 0;
     const failures = [];
 
     for (const camera of group.cameras) {
       try {
         await reviewCamera(camera.id, "approved");
-        onDropped(camera.id);
+        onDropped(camera.id, false);
         approved += 1;
+        dropped += 1;
       } catch (err) {
         if (err.code === "ALREADY_REVIEWED") {
-          onDropped(camera.id);
+          onDropped(camera.id, false);
+          dropped += 1;
         } else {
           failures.push(`${CAMERA_TYPE_LABELS[camera.type] || "Camera"}: ${errorText(err, "could not be approved")}`);
         }
@@ -116,6 +123,7 @@ function PhoneGroup({ group, notify, onDropped, onPhoneChanged, decide }) {
     }
 
     setBusy(false);
+    if (dropped > 0) onChanged();
 
     if (failures.length > 0) {
       notify(`Approved ${approved} of ${group.cameras.length}. ${failures.join(" ")}`, "error");
@@ -147,7 +155,14 @@ function PhoneGroup({ group, notify, onDropped, onPhoneChanged, decide }) {
           <button type="button" className="ui-btn ui-btn-small" disabled={busy} onClick={() => setEditingPhone((open) => !open)}>
             <Icon name="edit" /> {editingPhone ? "Close phone details" : "Edit phone"}
           </button>
-          <button type="button" className="ui-btn ui-btn-small ui-btn-primary" disabled={busy} onClick={approveAll}>
+          {/* Not while a camera is open in "Edit & approve": its corrections would be lost. */}
+          <button
+            type="button"
+            className="ui-btn ui-btn-small ui-btn-primary"
+            disabled={busy || editingId !== null}
+            title={editingId !== null ? "Finish or cancel the camera you are editing first." : undefined}
+            onClick={approveAll}
+          >
             <Icon name="check" /> {busy ? "Working…" : `Approve all (${group.cameras.length})`}
           </button>
         </div>
@@ -241,11 +256,12 @@ function PhoneGroup({ group, notify, onDropped, onPhoneChanged, decide }) {
 }
 
 export default function CamerasTab({ notify, onChanged }) {
-  const { data: cameras, loading, error, setData, reload } = useAdminData(getPendingCameras);
+  const { data: cameras, loading, reloading, error, setData, reload } = useAdminData(getPendingCameras);
 
-  function drop(id) {
+  // refresh: false when the caller refreshes the dashboard itself, once for many cameras.
+  function drop(id, refresh = true) {
     setData((rows) => rows?.filter((row) => row.id !== id));
-    onChanged();
+    if (refresh) onChanged();
   }
 
   // Throws on failure so the edit form can show the message.
@@ -278,7 +294,7 @@ export default function CamerasTab({ notify, onChanged }) {
         manufacturer's spec sheet. Use “Edit &amp; approve” to fix a camera, “Edit phone” to fix the phone itself.
       </p>
 
-      <LoadState loading={loading} error={error} errorMessage="Could not load camera submissions." />
+      <LoadState loading={loading} reloading={reloading} error={error} errorMessage="Could not load camera submissions." />
       {cameras?.length === 0 && <EmptyNote>No camera submissions are waiting.</EmptyNote>}
 
       {groups.map((group) => (
@@ -288,6 +304,7 @@ export default function CamerasTab({ notify, onChanged }) {
           notify={notify}
           decide={decide}
           onDropped={drop}
+          onChanged={onChanged}
           onPhoneChanged={phoneChanged}
         />
       ))}

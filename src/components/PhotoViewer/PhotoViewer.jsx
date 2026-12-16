@@ -65,20 +65,24 @@ function Stat({ value, caption }) {
 export default function PhotoViewer({ photos, initialIndex, total, onLoadMore, loadingMore, cameras, onClose }) {
   const dialogRef = useRef(null);
   const swipeStart = useRef(null);
-  const [index, setIndex] = useState(initialIndex);
+  const [requestedIndex, setIndex] = useState(initialIndex);
 
+  // A caller may pass -1, or the list may shrink: always show a photo that exists.
+  const index = Math.min(Math.max(requestedIndex || 0, 0), Math.max(photos.length - 1, 0));
   const count = Math.max(total || 0, photos.length);
-  const photo = photos[Math.min(index, photos.length - 1)];
+  const photo = photos[index];
   const canGoBack = index > 0;
   const canGoOn = index < photos.length - 1;
   const waitingForMore = index === photos.length - 1 && photos.length < count;
 
-  // No close() on unmount: that would fire onClose (twice-run effects in development close it at
-  // once), and taking the dialog out of the page ends the modal state anyway.
+  // Opened whenever the dialog is rendered: with no photos yet there is none, and it appears when
+  // they arrive. No close() on unmount: that would fire onClose (twice-run effects in development
+  // close it at once), and taking the dialog out of the page ends the modal state anyway.
+  const shown = Boolean(photo);
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog.open) dialog.showModal();
-  }, []);
+    if (dialog && !dialog.open) dialog.showModal();
+  }, [shown]);
 
   // The last loaded photo is shown: fetch the next page so the arrow keeps going.
   useEffect(() => {
@@ -94,7 +98,7 @@ export default function PhotoViewer({ photos, initialIndex, total, onLoadMore, l
 
   if (!photo) return null;
 
-  const go = (step) => setIndex((current) => Math.min(Math.max(current + step, 0), photos.length - 1));
+  const go = (step) => setIndex(Math.min(Math.max(index + step, 0), photos.length - 1));
   const camera = cameras?.get(photo.cameraId);
   const details = shotDetails(photo, camera);
   // Gallery photos name their camera; review photos may have a caption ("Shot on Apple iPhone 16").
@@ -143,7 +147,15 @@ export default function PhotoViewer({ photos, initialIndex, total, onLoadMore, l
       </header>
 
       <div className="photo-viewer-stage" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
-        <button type="button" className="photo-viewer-btn photo-viewer-nav" onClick={() => go(-1)} disabled={!canGoBack} aria-label="Previous photo">
+        {/* aria-disabled, not disabled: a disabled button loses focus to <body>, outside the dialog,
+            and the ← → keys would stop working at the first or last photo. */}
+        <button
+          type="button"
+          className="photo-viewer-btn photo-viewer-nav"
+          onClick={() => canGoBack && go(-1)}
+          aria-disabled={!canGoBack}
+          aria-label="Previous photo"
+        >
           <Icon name="arrowLeft" />
         </button>
 
@@ -152,8 +164,8 @@ export default function PhotoViewer({ photos, initialIndex, total, onLoadMore, l
         <button
           type="button"
           className="photo-viewer-btn photo-viewer-nav"
-          onClick={() => go(1)}
-          disabled={!canGoOn}
+          onClick={() => canGoOn && go(1)}
+          aria-disabled={!canGoOn}
           aria-label={waitingForMore ? "Loading more photos" : "Next photo"}
         >
           <Icon name="arrowRight" />

@@ -5,29 +5,34 @@ import { prefetchSmartphone } from "../../api/smartphones";
 import { useCompareList } from "../../utils/useCompareList";
 import Icon from "../Icon/Icon";
 
-export function PhoneImage({ phone }) {
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const src = phone.imageThumbUrl || phone.imageUrl;
+// A phone's picture, or an outline phone when it has none or the image fails to load.
+// size "large" (the phone's own page) uses the medium image, loads at once and sizes the outline.
+export function PhoneImage({ phone, size = "thumb", alt = "" }) {
+  const large = size === "large";
+  // Kept per URL: a preview's thumbnail can give way to the full record's image.
+  const [failedSrc, setFailedSrc] = useState(null);
+  const [loadedSrc, setLoadedSrc] = useState(null);
+  const src = large ? phone.imageMediumUrl || phone.imageUrl : phone.imageThumbUrl || phone.imageUrl;
 
-  if (!src || failed) {
+  if (!src || failedSrc === src) {
     return (
-      <svg className="phone-placeholder" viewBox="0 0 36 64" aria-hidden="true">
+      <svg className="phone-placeholder" viewBox="0 0 36 64" aria-hidden="true" {...(large && { width: 48, height: 64 })}>
         <rect x="1" y="1" width="34" height="62" rx="6" vectorEffect="non-scaling-stroke" />
         <line x1="14" y1="5.5" x2="22" y2="5.5" vectorEffect="non-scaling-stroke" />
       </svg>
     );
   }
 
+  // No fade-in on the large one: hiding it while the medium image replaces the preview's would blink.
   return (
     <img
       src={src}
-      alt=""
-      loading="lazy"
+      alt={alt}
+      loading={large ? undefined : "lazy"}
       decoding="async"
-      className={loaded ? "is-loaded" : "is-loading"}
-      onLoad={() => setLoaded(true)}
-      onError={() => setFailed(true)}
+      className={large ? undefined : loadedSrc === src ? "is-loaded" : "is-loading"}
+      onLoad={() => setLoadedSrc(src)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }

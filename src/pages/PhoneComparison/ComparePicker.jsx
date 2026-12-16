@@ -1,56 +1,40 @@
 import { useEffect, useState } from "react";
 
 import { getFavorites } from "../../api/favorites";
-import { searchSmartphones } from "../../api/smartphones";
 import Icon from "../../components/Icon/Icon";
 import { PhoneThumb } from "../../components/PhoneSearch/PhoneSearch";
 import "../../components/PhoneSearch/PhoneSearch.css";
-import { isLoggedIn } from "../../utils/auth";
+import { useAuth } from "../../context/useAuth";
 import { getRecentPhones } from "../../utils/recentPhones";
-
-const SEARCH_DELAY_MS = 250;
+import { usePhoneSearch } from "../../utils/usePhoneSearch";
 
 const phoneText = (phone) => `${phone.brandName || ""} ${phone.modelName || ""}`.toLowerCase();
 
 // Adds a phone to the comparison, as in the Android app: search the catalogue, or pick from your
 // favourites or the phones you opened recently. Typing narrows whichever list is open.
 export default function ComparePicker({ excludeIds, onPick }) {
-  const loggedIn = isLoggedIn();
+  const { signedIn } = useAuth();
   const tabs = [
     { value: "search", label: "Search" },
-    ...(loggedIn ? [{ value: "favorites", label: "Favorites" }] : []),
+    ...(signedIn ? [{ value: "favorites", label: "Favorites" }] : []),
     { value: "recent", label: "Recently viewed" },
   ];
 
-  const [tab, setTab] = useState("search");
+  const [selectedTab, setSelectedTab] = useState("search");
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState([]);
-  const [searching, setSearching] = useState(false);
+  // Favourites are fetched once, for the user who was signed in then.
   const [favorites, setFavorites] = useState(null);
+  const [favoritesSignedIn, setFavoritesSignedIn] = useState(signedIn);
   const [recent, setRecent] = useState(getRecentPhones);
 
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (tab !== "search" || !trimmed) return undefined;
+  // Signed out (or in again) meanwhile: forget the old list; the Favorites tab goes with the session.
+  if (favoritesSignedIn !== signedIn) {
+    setFavoritesSignedIn(signedIn);
+    setFavorites(null);
+  }
+  const tab = tabs.some((item) => item.value === selectedTab) ? selectedTab : "search";
 
-    let ignore = false;
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const phones = await searchSmartphones(trimmed, 8);
-        if (!ignore) setResults(phones);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        if (!ignore) setSearching(false);
-      }
-    }, SEARCH_DELAY_MS);
-
-    return () => {
-      ignore = true;
-      clearTimeout(timer);
-    };
-  }, [query, tab]);
+  const { results, searching, failed } = usePhoneSearch(query, { enabled: tab === "search" });
 
   useEffect(() => {
     if (tab !== "favorites" || favorites) return undefined;
@@ -71,14 +55,13 @@ export default function ComparePicker({ excludeIds, onPick }) {
   }, [tab, favorites]);
 
   function choose(value) {
-    setTab(value);
+    setSelectedTab(value);
     if (value === "recent") setRecent(getRecentPhones());
   }
 
   function handlePick(phone) {
     onPick(phone);
     setQuery("");
-    setResults([]);
   }
 
   const needle = query.trim().toLowerCase();
@@ -88,7 +71,9 @@ export default function ComparePicker({ excludeIds, onPick }) {
     .slice(0, 8);
 
   let empty = null;
-  if (tab === "search" && needle && list.length === 0) empty = searching ? "Searching…" : "No phones found.";
+  if (tab === "search" && needle && list.length === 0) {
+    empty = searching ? "Searching…" : failed ? "Could not search phones. Try again." : "No phones found.";
+  }
   if (tab === "favorites" && list.length === 0) empty = favorites ? (needle ? "No favourite matches." : "No other favourites to add.") : "Loading…";
   if (tab === "recent" && list.length === 0) {
     empty = needle ? "No recent phone matches." : recent.length ? "Your recent phones are all in the comparison." : "Phones you open will show up here.";

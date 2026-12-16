@@ -5,6 +5,7 @@ import { deleteReview, getMyReviews } from "../../api/reviews";
 import Icon from "../../components/Icon/Icon";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
+import { formatDate } from "../../utils/format";
 import { withoutCaptions } from "../../utils/reviewCaptions";
 import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
@@ -17,8 +18,6 @@ const STATUS_LABELS = {
   published: "Published",
   hidden: "Hidden by an administrator",
 };
-
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
 
 // The signed-in user's reviews in every status, to open, edit or delete them.
 export default function MyReviews() {
@@ -138,6 +137,7 @@ export default function MyReviews() {
           <ul className="review-list">
             {reviews.map((review) => {
               const excerpt = withoutCaptions(review.excerpt);
+              const updatedAt = formatDate(review.updatedAt);
 
               return (
                 <li key={review.id} className="review-card review-card-own">
@@ -149,7 +149,7 @@ export default function MyReviews() {
                     </h2>
                     <p className="review-meta">
                       {(review.phones || []).map((phone) => [phone.brandName, phone.modelName].filter(Boolean).join(" ")).join(" vs ")}
-                      {" · "}{dateFormat.format(new Date(review.updatedAt))}
+                      {updatedAt && ` · ${updatedAt}`}
                       {review.status === "published" && (
                         <>
                           {" · "}{review.likeCount} {review.likeCount === 1 ? "like" : "likes"}

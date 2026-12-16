@@ -118,9 +118,10 @@ function Login() {
 
         <p className="auth-footer">
           Don't have an account?{" "}
-          <button type="button" onClick={() => navigate("/register")} className="auth-link-btn">
+          {/* the return path goes along, so signing up brings them back too */}
+          <Link to="/register" state={{ from: returnTo }} className="auth-link-btn">
             Register
-          </button>
+          </Link>
         </p>
       </div>
     </AuthLayout>

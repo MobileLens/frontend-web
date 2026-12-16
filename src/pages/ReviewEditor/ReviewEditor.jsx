@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
   REVIEW_IMAGE_MAX_BYTES,
@@ -21,6 +21,7 @@ import { readCameraFromExif } from "../../utils/exif";
 import { toggleInline, toggleLinePrefix } from "../../utils/markdownEdit";
 import { captionText } from "../../utils/reviewCaptions";
 import {
+  addPhotos,
   canPublishReviews,
   contentMarkdown,
   draftFromReview,
@@ -65,6 +66,8 @@ const SAVE_ERRORS = {
   USER_BANNED: "Your account is banned, so you can't write reviews.",
 };
 
+const LEAVE_QUESTION = "Leave without saving? Your changes will be lost.";
+
 const isPhoto = (file) => PHOTO_TYPES.includes(file.type) || PHOTO_EXTENSIONS.test(file.name);
 const phoneName = (phone) => [phone.brandName, phone.modelName].filter(Boolean).join(" ");
 
@@ -74,8 +77,10 @@ async function photoFromFile(file) {
   let camera = null;
 
   try {
+    // WebP and PNG may keep their EXIF after the image data, so those are read whole.
     const isWebp = file.type === "image/webp" || /\.webp$/i.test(file.name);
-    camera = readCameraFromExif(await (isWebp ? file : file.slice(0, EXIF_HEAD_BYTES)).arrayBuffer());
+    const isPng = file.type === "image/png" || /\.png$/i.test(file.name);
+    camera = readCameraFromExif(await (isWebp || isPng ? file : file.slice(0, EXIF_HEAD_BYTES)).arrayBuffer());
   } catch (err) {
     console.error("Could not read the photo's EXIF:", err);
   }
@@ -156,7 +161,7 @@ export default function ReviewEditor() {
   const phoneParam = searchParams.get("phone");
   const location = useLocation();
   const navigate = useNavigate();
-  const { currentUser, loading: authLoading } = useAuth();
+  const { currentUser, signedIn, loading: authLoading } = useAuth();
   const userId = currentUser?.id;
   const canPublish = canPublishReviews(currentUser?.role);
 
@@ -164,7 +169,7 @@ export default function ReviewEditor() {
   const [draft, setDraft] = useState(null);
   const [loadError, setLoadError] = useState("");
 
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirtyState] = useState(false);
   const [preview, setPreview] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [photoProblems, setPhotoProblems] = useState([]);
@@ -175,9 +180,32 @@ export default function ReviewEditor() {
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
   const previewUrls = useRef(new Set());
+  // Read by the navigation guard and the loader: after saving, setDirty(false) and navigate() run
+  // in the same tick, before a render could tell the guard the text is saved.
+  const dirtyRef = useRef(false);
+  // Photos picked but still being read (EXIF), so a second pick meanwhile counts them too.
+  const pendingPhotos = useRef(0);
+
+  function setDirty(value) {
+    dirtyRef.current = value;
+    setDirtyState(value);
+  }
+
+  // Leaving for another page in the app (links, the browser's back button) with unsaved text asks first.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => dirtyRef.current
+      && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
+  );
 
   useEffect(() => {
-    if (!userId) return undefined;
+    if (blocker.state !== "blocked") return;
+    if (window.confirm(LEAVE_QUESTION)) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+
+  useEffect(() => {
+    // Signing in again (e.g. in another tab after the session ended) keeps unsaved text as it is.
+    if (!userId || dirtyRef.current) return undefined;
     let ignore = false;
 
     async function load() {
@@ -199,7 +227,8 @@ export default function ReviewEditor() {
           setStored(null);
           setDraft({ title: "", body: "", phones: phone ? [phone] : [], photos: [] });
         }
-        setDirty(false);
+        dirtyRef.current = false;
+        setDirtyState(false);
       } catch (err) {
         console.error(err);
         if (!ignore) setLoadError(err.status === 404 ? "Review not found." : "Could not load the review.");
@@ -233,11 +262,14 @@ export default function ReviewEditor() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  if (authLoading || (userId && !draft && !loadError)) {
+  // Unsaved text stays on screen if the session ends meanwhile, so it isn't lost.
+  const keepDraft = Boolean(draft) && dirty;
+
+  if (!keepDraft && (authLoading || (userId && !draft && !loadError))) {
     return <PageSkeleton />;
   }
 
-  if (!currentUser) {
+  if (!currentUser && !keepDraft) {
     return (
       <main className="page">
         <div className="page-narrow">
@@ -311,7 +343,8 @@ export default function ReviewEditor() {
   async function addFiles(fileList) {
     const problems = [];
     const accepted = [];
-    let room = REVIEW_MEDIA_MAX - draft.photos.length;
+    let room = REVIEW_MEDIA_MAX - draft.photos.length - pendingPhotos.current;
+    let leftOut = 0;
 
     for (const file of fileList) {
       if (!isPhoto(file)) {
@@ -319,19 +352,29 @@ export default function ReviewEditor() {
       } else if (file.size > REVIEW_IMAGE_MAX_BYTES) {
         problems.push(`${file.name}: larger than 60 MB.`);
       } else if (room <= 0) {
-        problems.push(`${file.name}: a review takes at most ${REVIEW_MEDIA_MAX} photos.`);
+        leftOut += 1;
       } else {
         accepted.push(file);
         room -= 1;
       }
     }
 
+    if (leftOut > 0) {
+      problems.push(`${leftOut} ${leftOut === 1 ? "photo was" : "photos were"} left out: a review takes at most ${REVIEW_MEDIA_MAX} photos.`);
+    }
     setPhotoProblems(problems);
     if (accepted.length === 0) return;
 
-    const photos = await Promise.all(accepted.map(photoFromFile));
+    pendingPhotos.current += accepted.length;
+    let photos;
+    try {
+      photos = await Promise.all(accepted.map(photoFromFile));
+    } finally {
+      pendingPhotos.current -= accepted.length;
+    }
     for (const photo of photos) previewUrls.current.add(photo.previewUrl);
-    changePhotos((current) => [...current, ...photos]);
+    // Checked again against the list as it is now, in case it changed during the wait.
+    changePhotos((current) => addPhotos(current, photos, REVIEW_MEDIA_MAX).photos);
   }
 
   function movePhoto(index, step) {
@@ -354,12 +397,6 @@ export default function ReviewEditor() {
     event.preventDefault();
     setDragging(false);
     if (!saving) addFiles([...event.dataTransfer.files]);
-  }
-
-  function handleCancel(event) {
-    if (dirty && !window.confirm("Leave without saving? Your changes will be lost.")) {
-      event.preventDefault();
-    }
   }
 
   async function save(action) {
@@ -446,7 +483,7 @@ export default function ReviewEditor() {
   return (
     <main className="page">
       <div className="page-narrow">
-        <Link to={backTo} className="text-link review-back" onClick={handleCancel}>
+        <Link to={backTo} className="text-link review-back">
           <Icon name="arrowLeft" /> {stored ? "Back to the review" : "Back"}
         </Link>
 
@@ -454,6 +491,17 @@ export default function ReviewEditor() {
           <h1 className="page-title">{stored ? "Edit review" : "Write a review"}</h1>
           {status && <span className="ui-badge">{STATUS_LABELS[status]}</span>}
         </header>
+
+        {!currentUser && (authLoading ? (
+          <p className="ui-alert ui-alert-success" role="status">Signing you in… Your changes are kept here.</p>
+        ) : (
+          // The login page opens in a new tab: leaving this one would lose the text.
+          <p className="ui-alert ui-alert-error" role="alert">
+            {signedIn ? "Your session could not be checked." : "You were signed out."} Your changes are kept here:{" "}
+            <Link to="/login" target="_blank" rel="noreferrer" className="text-link">log in in a new tab</Link>, then
+            come back to save the review.
+          </p>
+        ))}
 
         <form className="editor" onSubmit={(event) => event.preventDefault()} aria-busy={saving}>
           <section className="ui-card editor-section" aria-labelledby="editor-phones">
@@ -639,13 +687,13 @@ export default function ReviewEditor() {
             {progress && <p className="ui-alert ui-alert-success" role="status">{progress}</p>}
 
             <div className="ui-actions editor-buttons">
-              <Link to={backTo} className="ui-btn" onClick={handleCancel}>Cancel</Link>
+              <Link to={backTo} className="ui-btn">Cancel</Link>
               {actions.map((action) => (
                 <button
                   key={action.label}
                   type="button"
                   className={`ui-btn ${action.primary ? "ui-btn-primary" : ""}`}
-                  disabled={saving}
+                  disabled={saving || !currentUser}
                   onClick={() => save(action)}
                 >
                   <Icon name={action.primary ? "check" : "save"} />

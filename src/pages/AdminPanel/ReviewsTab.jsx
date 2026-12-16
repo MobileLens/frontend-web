@@ -1,10 +1,9 @@
-import { useState } from "react";
 import Icon from "../../components/Icon/Icon";
 import { Link } from "react-router-dom";
 import { getHiddenReviews, getPendingReviews } from "../../api/admin";
 import { deleteReview, setReviewStatus } from "../../api/reviews";
 import { EmptyNote, LoadState, Section } from "./adminUi";
-import { errorText, formatDateTime, phoneName, useAdminData } from "./adminUtils";
+import { errorText, formatDateTime, phoneName, useAdminData, useBusyIds } from "./adminUtils";
 
 const noHiddenReviews = () => Promise.resolve([]);
 
@@ -30,24 +29,22 @@ function ReviewItem({ review, children }) {
 export default function ReviewsTab({ isAdmin, notify, onChanged }) {
   const pending = useAdminData(getPendingReviews);
   const hidden = useAdminData(isAdmin ? getHiddenReviews : noHiddenReviews);
-  const [busyId, setBusyId] = useState(null);
+  const { isBusy, run: runFor } = useBusyIds();
 
-  async function run(review, action, successText) {
-    setBusyId(review.id);
-
-    try {
-      await action();
-      pending.setData((rows) => rows?.filter((row) => row.id !== review.id));
-      hidden.setData((rows) => rows?.filter((row) => row.id !== review.id));
-      notify(successText);
-      onChanged();
-    } catch (err) {
-      notify(errorText(err, "Could not update the review."), "error");
-      pending.reload();
-      hidden.reload();
-    } finally {
-      setBusyId(null);
-    }
+  function run(review, action, successText) {
+    runFor(review.id, async () => {
+      try {
+        await action();
+        pending.setData((rows) => rows?.filter((row) => row.id !== review.id));
+        hidden.setData((rows) => rows?.filter((row) => row.id !== review.id));
+        notify(successText);
+        onChanged();
+      } catch (err) {
+        notify(errorText(err, "Could not update the review."), "error");
+        pending.reload();
+        hidden.reload();
+      }
+    });
   }
 
   const publish = (review) =>
@@ -64,7 +61,7 @@ export default function ReviewsTab({ isAdmin, notify, onChanged }) {
   return (
     <>
       <Section title="Waiting for verification" count={pending.data?.length}>
-        <LoadState loading={pending.loading} error={pending.error} errorMessage="Could not load pending reviews." />
+        <LoadState loading={pending.loading} reloading={pending.reloading} error={pending.error} errorMessage="Could not load pending reviews." />
 
         {pending.data?.length === 0 && <EmptyNote>No reviews are waiting.</EmptyNote>}
 
@@ -72,14 +69,14 @@ export default function ReviewsTab({ isAdmin, notify, onChanged }) {
           <ul className="admin-list">
             {pending.data.map((review) => (
               <ReviewItem key={review.id} review={review}>
-                <button type="button" className="ui-btn ui-btn-small ui-btn-primary" disabled={busyId === review.id} onClick={() => publish(review)}>
+                <button type="button" className="ui-btn ui-btn-small ui-btn-primary" disabled={isBusy(review.id)} onClick={() => publish(review)}>
                   <Icon name="check" /> Publish
                 </button>
-                <button type="button" className="ui-btn ui-btn-small" disabled={busyId === review.id} onClick={() => returnToAuthor(review)}>
+                <button type="button" className="ui-btn ui-btn-small" disabled={isBusy(review.id)} onClick={() => returnToAuthor(review)}>
                   <Icon name="arrowLeft" /> Return to author
                 </button>
                 {isAdmin && (
-                  <button type="button" className="ui-btn ui-btn-small ui-btn-danger" disabled={busyId === review.id} onClick={() => remove(review)}>
+                  <button type="button" className="ui-btn ui-btn-small ui-btn-danger" disabled={isBusy(review.id)} onClick={() => remove(review)}>
                     <Icon name="trash" /> Delete
                   </button>
                 )}
@@ -95,7 +92,7 @@ export default function ReviewsTab({ isAdmin, notify, onChanged }) {
             To hide a published review, open it: admins get moderation buttons above the review.
           </p>
 
-          <LoadState loading={hidden.loading} error={hidden.error} errorMessage="Could not load hidden reviews." />
+          <LoadState loading={hidden.loading} reloading={hidden.reloading} error={hidden.error} errorMessage="Could not load hidden reviews." />
 
           {hidden.data?.length === 0 && <EmptyNote>No hidden reviews.</EmptyNote>}
 
@@ -103,10 +100,10 @@ export default function ReviewsTab({ isAdmin, notify, onChanged }) {
             <ul className="admin-list">
               {hidden.data.map((review) => (
                 <ReviewItem key={review.id} review={review}>
-                  <button type="button" className="ui-btn ui-btn-small" disabled={busyId === review.id} onClick={() => publish(review)}>
+                  <button type="button" className="ui-btn ui-btn-small" disabled={isBusy(review.id)} onClick={() => publish(review)}>
                     <Icon name="check" /> Publish again
                   </button>
-                  <button type="button" className="ui-btn ui-btn-small ui-btn-danger" disabled={busyId === review.id} onClick={() => remove(review)}>
+                  <button type="button" className="ui-btn ui-btn-small ui-btn-danger" disabled={isBusy(review.id)} onClick={() => remove(review)}>
                     <Icon name="trash" /> Delete
                   </button>
                 </ReviewItem>

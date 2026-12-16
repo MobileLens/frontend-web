@@ -142,31 +142,47 @@ export function buildApertureChart(phones, isSelected = () => false) {
 // ---------------------------------------------------------------------------------------------
 // Sensor size
 
-function rawAspectRatio(camera) {
-  if (positive(camera.photoWidthPx) && positive(camera.photoHeightPx)) {
+// The one source of the sensor's size: the spec captions (camera.js) and the charts use these, so a
+// caption never gives a size the chart doesn't draw, or the other way round.
+
+/** Long side / short side of the raw photo (its pixels, else the stored "4:3"); null when unknown. */
+export function rawAspectRatio(camera) {
+  if (positive(camera?.photoWidthPx) && positive(camera?.photoHeightPx)) {
     return Math.max(camera.photoWidthPx, camera.photoHeightPx) / Math.min(camera.photoWidthPx, camera.photoHeightPx);
   }
-  const sides = (camera.aspectRatio || "").split(":").map(Number);
+  const sides = (camera?.aspectRatio || "").split(":").map(Number);
   if (sides.length !== 2 || !sides.every(positive)) return null;
   return Math.max(...sides) / Math.min(...sides);
 }
 
-// The photo's pixels when it has the sensor's megapixels (a binned photo has bigger pixels), else
-// the megapixels at the raw aspect ratio; null when the ratio isn't known.
+/**
+ * The photo's pixels, long side first, when they are the sensor's (within 5 % of its megapixels);
+ * a smaller photo is a binned output with bigger pixels. Null otherwise.
+ */
+export function photoSensorPixels(camera) {
+  const mp = camera?.resolutionMp;
+  if (!positive(camera?.photoWidthPx) || !positive(camera?.photoHeightPx) || !positive(mp)) return null;
+  const photoMp = (camera.photoWidthPx * camera.photoHeightPx) / 1e6;
+  if (Math.abs(photoMp - mp) / mp > PHOTO_MP_TOLERANCE) return null;
+  return {
+    width: Math.max(camera.photoWidthPx, camera.photoHeightPx),
+    height: Math.min(camera.photoWidthPx, camera.photoHeightPx),
+  };
+}
+
+// The sensor's pixels, else the megapixels at the raw aspect ratio; null when the ratio isn't known.
 function sensorPixels(camera) {
-  const mp = camera.resolutionMp;
-  if (positive(camera.photoWidthPx) && positive(camera.photoHeightPx)) {
-    const photoMp = (camera.photoWidthPx * camera.photoHeightPx) / 1e6;
-    if (Math.abs(photoMp - mp) / mp <= PHOTO_MP_TOLERANCE) return [camera.photoWidthPx, camera.photoHeightPx];
-  }
+  const photo = photoSensorPixels(camera);
+  if (photo) return [photo.width, photo.height];
   const ratio = rawAspectRatio(camera);
   if (!ratio) return null;
-  const width = Math.sqrt(mp * 1e6 * ratio);
+  const width = Math.sqrt(camera.resolutionMp * 1e6 * ratio);
   return [width, width / ratio];
 }
 
 /** Pixels × pixel pitch, else the crop factor; null when neither is known. */
 export function sensorDiagonalMm(camera) {
+  if (!camera) return null;
   if (positive(camera.pixelPitchUm) && positive(camera.resolutionMp)) {
     const pixels = sensorPixels(camera);
     if (pixels) {
@@ -177,23 +193,29 @@ export function sensorDiagonalMm(camera) {
   return positive(camera.cropFactor) ? FULL_FRAME_DIAGONAL_MM / camera.cropFactor : null;
 }
 
-/** "1/1.28", "1", "4/3" -> the denominator of 1/x" (smaller = larger sensor). */
+/**
+ * "1/1.28", "1/1.3 inch", "Type 1/1.3", "1-inch", "1.0-type", "4/3", "Four Thirds" -> the
+ * denominator of 1/x" (smaller = larger sensor). "4/3" is the 4/3"-type (1/0.75), which is also
+ * what Four Thirds sensors are named after.
+ */
 export function parseSensorFormat(format) {
-  const text = String(format ?? "").trim().replace(/["″”]+$/, "").trim().replace(",", ".");
+  const text = String(format ?? "")
+    .toLowerCase()
+    .replace(/,/g, ".")
+    .replace(/["″”'′]/g, " ")
+    .replace(/(?<![a-z])(?:type|inch(?:es)?|in)(?![a-z])\.?/g, " ")
+    .replace(/(\d)\s*-\s*(?=\s|$)/g, "$1") // "1-inch" -> "1"
+    .trim();
   if (!text) return null;
+  if (/^(?:micro\s+)?four[\s-]*thirds$/.test(text)) return 0.75;
 
   if (text.includes("/")) {
-    const parts = text.split("/").map((part) => Number(part.trim()));
+    const parts = text.split("/").map((part) => (/^\d*\.?\d+$/.test(part.trim()) ? Number(part.trim()) : NaN));
     if (parts.length !== 2 || !parts.every(positive)) return null;
     return parts[1] / parts[0];
   }
-  const inches = Number(text);
+  const inches = /^\d*\.?\d+$/.test(text) ? Number(text) : NaN;
   return positive(inches) ? 1 / inches : null;
-}
-
-/** A size is shown only when the catalogue has one (entered or the backend's estimate). */
-export function hasKnownSensorSize(camera) {
-  return Boolean(camera?.sensorFormat?.trim() || camera?.sensorFormatApprox?.trim());
 }
 
 function knownDenominator(camera) {
@@ -204,8 +226,14 @@ function knownDenominator(camera) {
   return null;
 }
 
-// The inverse of the 1/x" naming (16 mm per "inch", 18 mm below an 8 mm diagonal), kept
-// monotonic across the step so a smaller format never draws larger.
+// The 1/x" naming is the old vidicon tube convention, not 25.4 mm: 16 mm of diagonal per "inch"
+// from 1/2" up, 18 mm below an 8 mm diagonal (the 16 mm rule alone names a 7.06 mm sensor 1/2.27"
+// instead of 1/2.55").
+export function formatDenominatorOf(diagonalMm) {
+  return positive(diagonalMm) ? (diagonalMm < 8 ? 18 : 16) / diagonalMm : null;
+}
+
+// The inverse, kept monotonic across the step so a smaller format never draws larger.
 function formatDiagonalMm(denominator) {
   if (!positive(denominator)) return null;
   if (denominator <= 2) return 16 / denominator;
@@ -213,13 +241,23 @@ function formatDiagonalMm(denominator) {
   return 8;
 }
 
-/** { width, height } of the sensor in mm, long side first; null when it can't be worked out. */
+/**
+ * { width, height } of the sensor in mm, long side first: the diagonal from the pixel pitch, else
+ * the crop factor, else the stored format; split by the raw aspect ratio, 4:3 (the usual phone
+ * sensor) when that isn't known. Null when no diagonal can be worked out.
+ */
 export function sensorDimensionsMm(camera) {
+  if (!camera) return null;
   const diagonal = sensorDiagonalMm(camera) ?? formatDiagonalMm(knownDenominator(camera));
   if (!positive(diagonal)) return null;
   const ratio = rawAspectRatio(camera) ?? DEFAULT_ASPECT_RATIO;
   const height = diagonal / Math.sqrt(ratio * ratio + 1);
   return { width: height * ratio, height };
+}
+
+/** Drawn whenever the size can be worked out: the same cases in which its caption gives one. */
+export function hasKnownSensorSize(camera) {
+  return sensorDimensionsMm(camera) !== null;
 }
 
 // ---------------------------------------------------------------------------------------------

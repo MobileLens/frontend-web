@@ -18,7 +18,7 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "reviews", label: "Reviews", badge: (stats) => stats.pendingReviews },
   { id: "cameras", label: "Camera submissions", badge: (stats) => stats.pendingSubmissions },
-  { id: "media", label: "Photos", badge: (stats) => stats.pendingPhotos },
+  { id: "media", label: "Photos & videos", badge: (stats) => stats.pendingMedia },
   { id: "phones", label: "Phones", badge: (stats) => stats.unverifiedPhones },
   { id: "brands", label: "Brands" },
   { id: "users", label: "Users & bans" },
@@ -89,7 +89,9 @@ function StaffPanel({ currentUser, isAdmin }) {
     return <AccessDenied loggedIn />;
   }
 
-  const stats = { ...dashboard.data?.stats, ...pendingCounts.data };
+  const counts = pendingCounts.data;
+  // The media tab lists both, so its badge and queue count both.
+  const stats = { ...dashboard.data?.stats, ...counts, pendingMedia: counts ? counts.pendingPhotos + counts.pendingVideos : undefined };
   const tabProps = { isAdmin, notify, onChanged: refreshDashboard };
 
   return (
@@ -122,7 +124,13 @@ function StaffPanel({ currentUser, isAdmin }) {
         {activeTab === "overview" && (
           <>
             <LoadState loading={dashboard.loading} error={dashboard.error} errorMessage="Could not load the dashboard." />
-            <OverviewTab dashboard={dashboard.data} stats={stats} isAdmin={isAdmin} onOpenTab={openTab} />
+            <OverviewTab
+              dashboard={dashboard.data}
+              stats={stats}
+              countsError={pendingCounts.error}
+              isAdmin={isAdmin}
+              onOpenTab={openTab}
+            />
           </>
         )}
         {activeTab === "reviews" && <ReviewsTab {...tabProps} />}

@@ -5,7 +5,8 @@ import { openInViewer } from "../../components/PhotoViewer/openInViewer";
 import { getPendingMedia, reviewMedia, updateMediaMetadata } from "../../api/admin";
 import { round } from "../../utils/format";
 import { EmptyNote, Field, LoadState, Section } from "./adminUi";
-import { errorText, formatDateTime, useAdminData } from "./adminUtils";
+import { errorText, formatDateTime, useAdminData, useBusyIds } from "./adminUtils";
+import { toNumber } from "./cameraSpec";
 
 const PHOTO_FIELDS = [
   { key: "widthPx", label: "Width (px)", integer: true, required: true },
@@ -66,7 +67,8 @@ function MetadataForm({ item, onSaved, onCancel }) {
         continue;
       }
 
-      const number = Number(raw.replace(",", "."));
+      // The same number rules as the camera form ("1,8", "4,000"; no "1e3"), then positive / whole.
+      const number = toNumber(raw);
       if (!Number.isFinite(number) || number <= 0 || (integer && !Number.isInteger(number))) {
         setError(`${label} must be a positive ${integer ? "whole " : ""}number.`);
         return;
@@ -118,30 +120,33 @@ function MetadataForm({ item, onSaved, onCancel }) {
   );
 }
 
-export default function MediaTab({ notify }) {
-  const { data: media, loading, error, setData } = useAdminData(loadPendingMedia);
+export default function MediaTab({ notify, onChanged }) {
+  const { data: media, loading, reloading, error, setData } = useAdminData(loadPendingMedia);
   const [editingId, setEditingId] = useState(null);
-  const [busyId, setBusyId] = useState(null);
+  const { isBusy, run } = useBusyIds();
   const [viewerIndex, setViewerIndex] = useState(null);
   // The viewer shows the photos only; videos play in their own tab.
   const photos = (media || []).filter((item) => item.kind === "photos");
+  // Closed once no photos are left: an index of -1 would break the viewer.
+  const viewerAt = viewerIndex !== null && photos.length > 0 ? Math.min(viewerIndex, photos.length - 1) : null;
 
-  async function decide(item, status) {
+  function decide(item, status) {
     if (status === "deleted" && !window.confirm("Delete this file permanently?")) return;
-    setBusyId(item.id);
 
-    try {
-      await reviewMedia(item.kind, item.id, status);
-      setData((rows) => rows.filter((row) => row.id !== item.id));
-      notify(status === "verified" ? "Published." : "Deleted.");
-    } catch (err) {
-      if (err.code === "MEDIA_ALREADY_DELETED") {
+    run(item.id, async () => {
+      try {
+        await reviewMedia(item.kind, item.id, status);
         setData((rows) => rows.filter((row) => row.id !== item.id));
+        notify(status === "verified" ? "Published." : "Deleted.");
+        onChanged();
+      } catch (err) {
+        if (err.code === "MEDIA_ALREADY_DELETED") {
+          setData((rows) => rows.filter((row) => row.id !== item.id));
+          onChanged();
+        }
+        notify(errorText(err, "Could not update the file."), "error");
       }
-      notify(errorText(err, "Could not update the file."), "error");
-    } finally {
-      setBusyId(null);
-    }
+    });
   }
 
   function handleSaved(item, changes) {
@@ -152,8 +157,8 @@ export default function MediaTab({ notify }) {
 
   return (
     <Section title="Waiting for verification" count={media?.length}>
-      {viewerIndex !== null && photos.length > 0 && (
-        <PhotoViewer photos={photos} initialIndex={Math.min(viewerIndex, photos.length - 1)} onClose={() => setViewerIndex(null)} />
+      {viewerAt !== null && (
+        <PhotoViewer photos={photos} initialIndex={viewerAt} onClose={() => setViewerIndex(null)} />
       )}
 
       <p className="admin-hint admin-section-intro">
@@ -161,8 +166,8 @@ export default function MediaTab({ notify }) {
         Preview links expire after an hour; reload the tab if they stop working.
       </p>
 
-      <LoadState loading={loading} error={error} errorMessage="Could not load pending media." />
-      {media?.length === 0 && <EmptyNote>No photos are waiting.</EmptyNote>}
+      <LoadState loading={loading} reloading={reloading} error={error} errorMessage="Could not load pending media." />
+      {media?.length === 0 && <EmptyNote>No photos or videos are waiting.</EmptyNote>}
 
       <div className="image-manager-grid">
         {media?.map((item) => (
@@ -198,13 +203,13 @@ export default function MediaTab({ notify }) {
                 />
               ) : (
                 <div className="ui-actions">
-                  <button type="button" className="ui-btn ui-btn-small ui-btn-primary" disabled={busyId === item.id} onClick={() => decide(item, "verified")}>
+                  <button type="button" className="ui-btn ui-btn-small ui-btn-primary" disabled={isBusy(item.id)} onClick={() => decide(item, "verified")}>
                     <Icon name="check" /> Verify
                   </button>
-                  <button type="button" className="ui-btn ui-btn-small" disabled={busyId === item.id} onClick={() => setEditingId(item.id)}>
+                  <button type="button" className="ui-btn ui-btn-small" disabled={isBusy(item.id)} onClick={() => setEditingId(item.id)}>
                     <Icon name="edit" /> Edit
                   </button>
-                  <button type="button" className="ui-btn ui-btn-small ui-btn-danger" disabled={busyId === item.id} onClick={() => decide(item, "deleted")}>
+                  <button type="button" className="ui-btn ui-btn-small ui-btn-danger" disabled={isBusy(item.id)} onClick={() => decide(item, "deleted")}>
                     <Icon name="trash" /> Delete
                   </button>
                 </div>

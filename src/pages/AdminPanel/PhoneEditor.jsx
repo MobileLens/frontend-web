@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Icon from "../../components/Icon/Icon";
 import { Link } from "react-router-dom";
 import { reviewCamera } from "../../api/admin";
@@ -11,7 +11,7 @@ import CameraForm from "./CameraForm";
 import { SingleSizeWarning } from "./PhotoSizesEditor";
 import PhoneDetailsForm from "./PhoneDetailsForm";
 import { EmptyNote, LoadState, ReleaseDate, Section } from "./adminUi";
-import { errorText, phoneName, useAdminData, verifiedText } from "./adminUtils";
+import { errorText, phoneName, useAdminData, useBusyIds, verifiedText } from "./adminUtils";
 
 function cameraSummary(camera) {
   return [
@@ -28,16 +28,24 @@ function MergeBox({ phone, onMerged, notify }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [searching, setSearching] = useState(false);
+  // Only the newest search may show its results: an older, slower answer is dropped.
+  const lastSearch = useRef(0);
 
   async function search(event) {
     event.preventDefault();
     if (!query.trim()) return;
 
+    const searchId = ++lastSearch.current;
+    setSearching(true);
+
     try {
       const { data } = await getCatalogue({ q: query.trim() }, 10, { fresh: true });
-      setResults(data.filter((item) => item.id !== phone.id));
+      if (searchId === lastSearch.current) setResults(data.filter((item) => item.id !== phone.id));
     } catch (err) {
-      notify(errorText(err, "Search failed."), "error");
+      if (searchId === lastSearch.current) notify(errorText(err, "Search failed."), "error");
+    } finally {
+      if (searchId === lastSearch.current) setSearching(false);
     }
   }
 
@@ -51,6 +59,9 @@ function MergeBox({ phone, onMerged, notify }) {
 
     try {
       await mergeSmartphones(phone.id, source.id);
+      // a search still running would bring back the merged (deleted) phone
+      lastSearch.current += 1;
+      setSearching(false);
       setResults(null);
       setQuery("");
       onMerged(source);
@@ -72,7 +83,9 @@ function MergeBox({ phone, onMerged, notify }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <button type="submit" className="ui-btn"><Icon name="search" /> Search</button>
+        <button type="submit" className="ui-btn" disabled={searching || busy}>
+          <Icon name="search" /> {searching ? "Searching…" : "Search"}
+        </button>
       </form>
 
       {results?.length === 0 && <EmptyNote>No other phones match.</EmptyNote>}
@@ -101,7 +114,9 @@ function MergeBox({ phone, onMerged, notify }) {
 
 export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChanged }) {
   const loadPhone = useCallback(() => getSmartphoneById(phoneId, { fresh: true }), [phoneId]);
-  const { data: phone, loading, error, reload, setData } = useAdminData(loadPhone);
+  const { data: phone, loading, reloading, error, reload, setData } = useAdminData(loadPhone);
+  // Camera ids being deleted, and "phone" while the phone itself is.
+  const { isBusy, run } = useBusyIds();
 
   const [formVersion, setFormVersion] = useState(0);
   const [editingCameraId, setEditingCameraId] = useState(null);
@@ -139,39 +154,54 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
     changed();
   }
 
-  // Cameras are created as submissions; approve it straight away.
+  // Cameras are created as submissions; approve it straight away. If the approval fails, the
+  // new submission is deleted again: left pending, it would make a retry fail as a duplicate.
   async function addCamera(spec) {
     const created = await createCamera(phone.id, spec);
-    await reviewCamera(created.id, "approved");
+
+    try {
+      await reviewCamera(created.id, "approved");
+    } catch (err) {
+      // ALREADY_REVIEWED: someone else reviewed it in the meantime, so it is no longer an orphan.
+      if (err.code !== "ALREADY_REVIEWED") {
+        await deleteCamera(created.id).catch((cleanupErr) => console.error(cleanupErr));
+      }
+      throw err;
+    }
+
     setAddingCamera(false);
     notify("Camera added.");
     changed();
   }
 
-  async function removeCamera(camera, label) {
+  function removeCamera(camera, label) {
     if (!window.confirm(`Delete the ${label} camera with all its sample photos and videos?`)) return;
 
-    try {
-      const result = await deleteCamera(camera.id);
-      notify(`Camera deleted (${result.deletedPhotos} photos, ${result.deletedVideos} videos removed).`);
-      changed();
-    } catch (err) {
-      notify(errorText(err, "Could not delete the camera."), "error");
-    }
+    run(camera.id, async () => {
+      try {
+        const result = await deleteCamera(camera.id);
+        notify(`Camera deleted (${result.deletedPhotos} photos, ${result.deletedVideos} videos removed).`);
+        changed();
+      } catch (err) {
+        notify(errorText(err, "Could not delete the camera."), "error");
+      }
+    });
   }
 
-  async function removePhone() {
+  function removePhone() {
     const name = phoneName(phone);
     if (!window.confirm(`Delete ${name} with all its cameras, photos and videos? Reviews only about this phone are deleted too. This cannot be undone.`)) return;
 
-    try {
-      await deleteSmartphone(phone.id);
-      notify(`Deleted ${name}.`);
-      onChanged();
-      onClose();
-    } catch (err) {
-      notify(errorText(err, "Could not delete the phone."), "error");
-    }
+    run("phone", async () => {
+      try {
+        await deleteSmartphone(phone.id);
+        notify(`Deleted ${name}.`);
+        onChanged();
+        onClose();
+      } catch (err) {
+        notify(errorText(err, "Could not delete the phone."), "error");
+      }
+    });
   }
 
   function handleMerged(source) {
@@ -188,7 +218,7 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
   if (!phone) {
     return (
       <Section title="Phone" actions={back}>
-        <LoadState loading={loading} error={error} errorMessage="Could not load the phone." />
+        <LoadState loading={loading} reloading={reloading} error={error} errorMessage="Could not load the phone." />
       </Section>
     );
   }
@@ -267,8 +297,15 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
                     )}
                   </div>
                   <div className="ui-actions admin-list-actions">
-                    <button type="button" className="ui-btn ui-btn-small" onClick={() => setEditingCameraId(camera.id)}><Icon name="edit" /> Edit</button>
-                    <button type="button" className="ui-btn ui-btn-small ui-btn-danger" onClick={() => removeCamera(camera, slotLabel(slot))}>
+                    <button type="button" className="ui-btn ui-btn-small" disabled={isBusy(camera.id)} onClick={() => setEditingCameraId(camera.id)}>
+                      <Icon name="edit" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="ui-btn ui-btn-small ui-btn-danger"
+                      disabled={isBusy(camera.id)}
+                      onClick={() => removeCamera(camera, slotLabel(slot))}
+                    >
                       <Icon name="trash" /> Delete
                     </button>
                   </div>
@@ -291,7 +328,9 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
           <p className="admin-hint admin-section-intro">
             Removes the phone with its cameras, photos and videos. Comparison reviews stay; reviews only about this phone are deleted.
           </p>
-          <button type="button" className="ui-btn ui-btn-danger" onClick={removePhone}><Icon name="trash" /> Delete {phoneName(phone)}</button>
+          <button type="button" className="ui-btn ui-btn-danger" disabled={isBusy("phone")} onClick={removePhone}>
+            <Icon name="trash" /> {isBusy("phone") ? "Deleting…" : `Delete ${phoneName(phone)}`}
+          </button>
         </Section>
       )}
     </>

@@ -48,6 +48,25 @@ test("excerpts lose the captions", () => {
   assert.equal(withoutCaptions("A good phone. *Photo 1: Shot on App"), "A good phone.");
   assert.equal(withoutCaptions("A good phone. Photo 1: Source unknown Photo 2"), "A good phone.");
   assert.equal(withoutCaptions("No photos here."), "No photos here.");
+  assert.equal(withoutCaptions("Photo 1: Shot on Apple iPhone 16"), "");
+});
+
+test("the review's own \"Photo 1: Shot on\" stays in the excerpt", () => {
+  assert.equal(withoutCaptions("Tip: Photo 1: Shot on a tripod, at night."), "Tip: Photo 1: Shot on a tripod, at night.");
+  assert.equal(
+    withoutCaptions("Tip: Photo 1: Shot on a tripod. *Photo 1: Shot on Apple iPhone 16* *Photo 2: Sou"),
+    "Tip: Photo 1: Shot on a tripod.",
+  );
+});
+
+// The backend's excerpt drops italic marks and line breaks, so the captions follow any text.
+test("captions are cut from flat excerpts whatever precedes them", () => {
+  assert.equal(
+    withoutCaptions("Pros: great battery sharp zoom Photo 1: Shot on Apple iPhone 16 Photo 2: Shot on"),
+    "Pros: great battery sharp zoom",
+  );
+  assert.equal(withoutCaptions("My verdict 9/10 Photo 1: Shot on Samsung Galaxy S24 Ultra"), "My verdict 9/10");
+  assert.equal(withoutCaptions("Great phone 👍 Photo 1: Source unknown"), "Great phone 👍");
 });
 
 test("captions follow the photos' order", () => {

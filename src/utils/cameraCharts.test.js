@@ -9,6 +9,7 @@ import {
   focalDomain,
   framingOf,
   framingRange,
+  hasKnownSensorSize,
   logPosition,
   parseSensorFormat,
   sensorDimensionsMm,
@@ -66,6 +67,25 @@ describe("sensor size and same framing", () => {
     assert.equal(parseSensorFormat("1"), 1);
     assert.equal(parseSensorFormat("4/3"), 0.75);
     assert.equal(parseSensorFormat(""), null);
+  });
+
+  test("format strings: the usual spellings", () => {
+    for (const text of ["1/1.3 inch", "Type 1/1.3", "1/1.3-type", "1/1.3in", "1/1,3″", "1/1.3''"]) {
+      assert.equal(parseSensorFormat(text), 1.3, text);
+    }
+    assert.equal(parseSensorFormat("1-inch"), 1);
+    assert.equal(parseSensorFormat("1.0-type"), 1);
+    assert.equal(parseSensorFormat("Four Thirds"), 0.75);
+    assert.equal(parseSensorFormat("Micro Four Thirds"), parseSensorFormat("4/3"));
+    assert.equal(parseSensorFormat("IMX989"), null);
+    assert.equal(parseSensorFormat("1/x"), null);
+  });
+
+  test("the size is drawn exactly when it can be worked out", () => {
+    assert.equal(hasKnownSensorSize({ cropFactor: 4.5 }), true);
+    assert.equal(hasKnownSensorSize({ sensorFormat: "1/1.3 inch" }), true);
+    assert.equal(hasKnownSensorSize({ sensorFormat: "unknown" }), false);
+    assert.equal(hasKnownSensorSize(null), false);
   });
 
   test("dimensions from pixel pitch, crop factor, else the stored format", () => {

@@ -32,9 +32,11 @@ export function ReleaseDate({ value }) {
   );
 }
 
-export function LoadState({ loading, error, errorMessage }) {
+// `reloading` (a new search, page or refresh) replaces an error that belonged to the previous load.
+export function LoadState({ loading, reloading, error, errorMessage }) {
+  if (reloading) return <p className="admin-empty" role="status">Loading…</p>;
   if (error) return <p className="ui-alert ui-alert-error" role="alert">{errorMessage}</p>;
-  if (loading) return <p className="admin-empty">Loading…</p>;
+  if (loading) return <p className="admin-empty" role="status">Loading…</p>;
   return null;
 }
 

@@ -1,3 +1,5 @@
+import { formatDigitalZoom, formatShutterSpeed } from "./shotDetails.js";
+
 const releaseDateFormat = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   month: "short",
@@ -11,11 +13,35 @@ export function formatReleaseDate(releaseDate) {
     return releaseDate;
   }
 
-  return releaseDateFormat.format(new Date(releaseDate));
+  const date = new Date(releaseDate);
+  // a well-formed but impossible date ("2024-13-01") is shown as sent, not thrown on
+  return Number.isNaN(date.getTime()) ? releaseDate : releaseDateFormat.format(date);
+}
+
+const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
+const dateTimeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+
+function validDate(value) {
+  if (value == null || value === "") return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// A timestamp from the API as "Dec 16, 2026"; null when missing or invalid (Intl would throw).
+export function formatDate(value) {
+  const date = validDate(value);
+  return date ? dateFormat.format(date) : null;
+}
+
+// "Dec 16, 2026, 3:04 PM"; null when missing or invalid.
+export function formatDateTime(value) {
+  const date = validDate(value);
+  return date ? dateTimeFormat.format(date) : null;
 }
 
 export function formatViews(viewCount) {
-  return `${viewCount.toLocaleString("en-US")} ${viewCount === 1 ? "view" : "views"}`;
+  const count = Number.isFinite(viewCount) ? viewCount : 0;
+  return `${count.toLocaleString("en-US")} ${count === 1 ? "view" : "views"}`;
 }
 
 export function round(value, digits = 1) {
@@ -45,18 +71,14 @@ export const CAMERA_TYPE_LABELS = {
   other: "Other",
 };
 
-function formatShutter(seconds) {
-  if (!seconds) return null;
-  return seconds >= 1 ? `${round(seconds, 1)} s` : `1/${Math.round(1 / seconds)} s`;
-}
-
-// A sample photo's settings: "f/1.88 · 1/120 s · ISO 100 · 2× digital".
+// A sample photo's settings: "f/1.88 · 1/120 s · ISO 100 · 2× digital". Shutter and digital zoom
+// read as in the photo viewer (shotDetails), so a tile and the viewer never disagree.
 export function photoCaption(photo) {
   return [
     photo.exifAperture && `f/${round(photo.exifAperture, 2)}`,
-    formatShutter(photo.exifShutterSpeed),
+    formatShutterSpeed(photo.exifShutterSpeed),
     photo.exifIso && `ISO ${photo.exifIso}`,
-    photo.exifDigitalZoom > 1 && `${round(photo.exifDigitalZoom, 1)}× digital`,
+    formatDigitalZoom(photo.exifDigitalZoom),
   ].filter(Boolean).join(" · ");
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   answerPromotionOffer,
@@ -13,8 +13,9 @@ import Icon from "../../components/Icon/Icon";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import PasswordInput from "../../components/PasswordInput/PasswordInput";
 import { useAuth } from "../../context/useAuth";
-import { isLoggedIn, removeToken, saveToken } from "../../utils/auth";
-import { passwordProblem } from "../../utils/password";
+import { removeToken, saveToken } from "../../utils/auth";
+import { formatDate } from "../../utils/format";
+import { PASSWORD_MIN, passwordProblem } from "../../utils/password";
 import { errorText } from "../../api/client";
 import "./Account.css";
 
@@ -153,6 +154,8 @@ function EmailSection({ user, onSaved }) {
 }
 
 function PasswordSection() {
+  // PasswordInput's show/hide button can't sit inside a <label>: it would become part of the field's name.
+  const id = useId();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -196,40 +199,45 @@ function PasswordSection() {
   return (
     <section className="ui-card" aria-labelledby="account-password">
       <h2 id="account-password" className="ui-card-title">Password</h2>
-      <p className="ui-card-text">
-        At least 8 characters with an uppercase and a lowercase letter, a digit and a special character.
+      {/* the same rules as PASSWORD_RULES (utils/password.js), which passwordProblem checks on submit */}
+      <p id={`${id}-rules`} className="ui-card-text">
+        At least {PASSWORD_MIN} characters with an uppercase and a lowercase letter, a digit and a special character.
       </p>
 
       <form className="ui-form" onSubmit={handleSubmit}>
-        <label className="ui-field">
-          <span className="ui-label">Current password</span>
+        <div className="ui-field">
+          <label htmlFor={`${id}-current`} className="ui-label">Current password</label>
           <PasswordInput
+            id={`${id}-current`}
             className="ui-input"
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
             autoComplete="current-password"
           />
-        </label>
+        </div>
 
         <div className="ui-field-row">
-          <label className="ui-field">
-            <span className="ui-label">New password</span>
+          <div className="ui-field">
+            <label htmlFor={`${id}-new`} className="ui-label">New password</label>
             <PasswordInput
+              id={`${id}-new`}
               className="ui-input"
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
               autoComplete="new-password"
+              aria-describedby={`${id}-rules`}
             />
-          </label>
-          <label className="ui-field">
-            <span className="ui-label">Repeat new password</span>
+          </div>
+          <div className="ui-field">
+            <label htmlFor={`${id}-confirm`} className="ui-label">Repeat new password</label>
             <PasswordInput
+              id={`${id}-confirm`}
               className="ui-input"
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               autoComplete="new-password"
             />
-          </label>
+          </div>
         </div>
 
         <Feedback state={feedback} />
@@ -247,6 +255,7 @@ function PasswordSection() {
 function PromotionSection({ offer, onAnswered }) {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const offeredOn = formatDate(offer.createdAt);
 
   async function answer(decision) {
     setBusy(true);
@@ -265,7 +274,7 @@ function PromotionSection({ offer, onAnswered }) {
     <section className="ui-card account-highlight" aria-labelledby="account-promotion">
       <h2 id="account-promotion" className="ui-card-title">Invitation to become a reviewer</h2>
       <p className="ui-card-text">
-        A moderator invited you on {new Date(offer.createdAt).toLocaleDateString()} to become a reviewer.
+        A moderator invited you{offeredOn && ` on ${offeredOn}`} to become a reviewer.
         Reviewers can publish phone reviews.
       </p>
 
@@ -299,7 +308,9 @@ function DataSection() {
       link.href = url;
       link.download = "mobilelens-my-data.json";
       link.click();
-      URL.revokeObjectURL(url);
+      // Revoked a moment later: Safari and Firefox start the download after click() returns,
+      // and cancel it if the URL is already gone.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       setFeedback({ type: "error", text: errorText(err, "Could not export your data.") });
     } finally {
@@ -380,11 +391,11 @@ function DeleteSection() {
 }
 
 function Account() {
-  const { currentUser, loading, sessionError, refreshUser, retrySession } = useAuth();
+  // signedIn (not isLoggedIn() read once here) re-renders on a 401 sign-out or a sign-out in another tab.
+  const { currentUser, signedIn: loggedIn, loading, sessionError, refreshUser, retrySession } = useAuth();
   const [offer, setOffer] = useState(null);
   const [offerMessage, setOfferMessage] = useState("");
-
-  const loggedIn = isLoggedIn();
+  const memberSince = formatDate(currentUser?.createdAt);
 
   useEffect(() => {
     if (!loggedIn) return undefined;
@@ -459,9 +470,7 @@ function Account() {
           <h1 className="page-title">Account</h1>
           <span className="page-subtitle">
             <span className="ui-badge">{ROLE_LABELS[currentUser.role] || currentUser.role}</span>
-            {currentUser.createdAt && (
-              <> · member since {new Date(currentUser.createdAt).toLocaleDateString()}</>
-            )}
+            {memberSince && <> · member since {memberSince}</>}
           </span>
         </header>
 

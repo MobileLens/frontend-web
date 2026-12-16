@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { registerUser } from "../../api/auth";
 import AuthLayout from "../../components/AuthLayout/AuthLayout";
 import Icon from "../../components/Icon/Icon";
@@ -13,6 +13,10 @@ import "../../styles/auth.css";
 
 function Register() {
   const navigate = useNavigate();
+  // Where Login would send them back to (the page that asked them to sign in); the same check as Login:
+  // only a path on this site, never "//other.site".
+  const from = useLocation().state?.from;
+  const returnTo = typeof from === "string" && from.startsWith("/") && !from.startsWith("//") ? from : "/";
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -64,7 +68,7 @@ function Register() {
       }
 
       saveToken(data.token);
-      navigate("/");
+      navigate(returnTo, { replace: true });
     } catch (err) {
       console.error(err);
       setError(errorText(err, "Registration failed."));
@@ -158,9 +162,9 @@ function Register() {
 
         <p className="auth-footer">
           Already have an account?{" "}
-          <button type="button" onClick={() => navigate("/login")} className="auth-link-btn">
+          <Link to="/login" state={{ from: returnTo }} className="auth-link-btn">
             Log in
-          </button>
+          </Link>
         </p>
       </div>
     </AuthLayout>

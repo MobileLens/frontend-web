@@ -9,6 +9,18 @@ function upTo(value, digits) {
   return String(Number(value.toFixed(digits)));
 }
 
+// Exposure time as cameras show it: fractions down to 1/3 s ("1/120 s", "1/3 s"), seconds above
+// ("0.4 s", "0.7 s", "2 s"). Null when unknown.
+export function formatShutterSpeed(seconds) {
+  if (!(seconds > 0)) return null;
+  return 1 / seconds >= 2.95 ? `1/${Math.round(1 / seconds)} s` : `${upTo(seconds, 1)} s`;
+}
+
+// "2× digital" from 1.05×; below that (or unknown) nothing worth showing.
+export function formatDigitalZoom(zoom) {
+  return zoom >= 1.05 ? `${upTo(zoom, 1)}× digital` : null;
+}
+
 /**
  * Each camera of a phone by ID: { cropFactor, mainFocal35 }, where mainFocal35 is the 35 mm
  * equivalent of 1×: the wide camera facing the same way (nearest 24 mm when there are several),
@@ -52,11 +64,11 @@ export function shotDetails(photo, camera) {
 
   return {
     aperture: aperture && `f/${upTo(aperture, 2)}`,
-    shutter: shutter && (Math.round(1 / shutter) >= 2 ? `1/${Math.round(1 / shutter)} s` : `${upTo(shutter, 1)} s`),
+    shutter: formatShutterSpeed(shutter),
     iso: iso && String(iso),
     focalLength: focal && `${upTo(focal, 2)} mm`,
     equivalent: equivalent && `${Math.round(equivalent)} mm`,
     zoom: zoom && `${upTo(zoom, 1)}×`,
-    digitalZoom: digitalZoom >= 1.05 ? `${upTo(digitalZoom, 1)}× digital` : null,
+    digitalZoom: formatDigitalZoom(digitalZoom),
   };
 }

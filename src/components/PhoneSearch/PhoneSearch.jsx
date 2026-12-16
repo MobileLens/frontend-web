@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { searchSmartphones } from "../../api/smartphones";
+import { usePhoneSearch } from "../../utils/usePhoneSearch";
 import Icon from "../Icon/Icon";
 import { PhoneImage } from "../PhoneCard/PhoneCard";
 import "./PhoneSearch.css";
-
-const SEARCH_DELAY_MS = 250;
 
 // A small phone picture in a rounded square, as in the search results.
 export function PhoneThumb({ phone }) {
@@ -18,45 +16,16 @@ export function PhoneThumb({ phone }) {
  */
 export default function PhoneSearch({ excludeIds = [], onPick, placeholder = "Add a phone: type a model name…", label = "Search for a phone to add", className = "" }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState([]);
-  const [searching, setSearching] = useState(false);
-
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (!trimmed) return undefined;
-
-    let ignore = false;
-    const timer = setTimeout(async () => {
-      setSearching(true);
-
-      try {
-        const phones = await searchSmartphones(trimmed, 8);
-
-        if (!ignore) {
-          setResults(phones);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        if (!ignore) {
-          setSearching(false);
-        }
-      }
-    }, SEARCH_DELAY_MS);
-
-    return () => {
-      ignore = true;
-      clearTimeout(timer);
-    };
-  }, [query]);
+  // Only ever the current query's results, so Enter can't pick a match for what was typed before.
+  const { results, searching, failed } = usePhoneSearch(query);
 
   function handlePick(phone) {
     onPick(phone);
     setQuery("");
-    setResults([]);
   }
 
-  const visibleResults = query.trim() ? results.filter((phone) => !excludeIds.includes(phone.id)) : [];
+  const visibleResults = results.filter((phone) => !excludeIds.includes(phone.id));
+  const empty = searching ? "Searching…" : failed ? "Could not search phones. Try again." : "No phones found.";
 
   return (
     <div className={`phone-search ${className}`}>
@@ -77,8 +46,7 @@ export default function PhoneSearch({ excludeIds = [], onPick, placeholder = "Ad
 
       {query.trim() && (
         <ul className="phone-search-results">
-          {searching && visibleResults.length === 0 && <li className="phone-search-empty">Searching…</li>}
-          {!searching && visibleResults.length === 0 && <li className="phone-search-empty">No phones found.</li>}
+          {visibleResults.length === 0 && <li className="phone-search-empty">{empty}</li>}
           {visibleResults.map((phone) => (
             <li key={phone.id}>
               <button type="button" className="phone-search-option" onClick={() => handlePick(phone)}>

@@ -3,7 +3,7 @@ import Icon from "../../components/Icon/Icon";
 import { createBrand, deleteBrand, getBrands, updateBrand } from "../../api/brands";
 import { getCatalogue } from "../../api/smartphones";
 import { EmptyNote, Field, LoadState, Section } from "./adminUi";
-import { errorText, useAdminData } from "./adminUtils";
+import { errorText, useAdminData, useBusyIds } from "./adminUtils";
 
 function BrandForm({ brand, submitLabel, onSubmit, onCancel }) {
   const [name, setName] = useState(brand?.name || "");
@@ -57,7 +57,8 @@ function BrandForm({ brand, submitLabel, onSubmit, onCancel }) {
 
 export default function BrandsTab({ isAdmin, notify }) {
   const loadBrands = useCallback(() => getBrands({ fresh: true }), []);
-  const { data: brands, loading, error, reload } = useAdminData(loadBrands);
+  const { data: brands, loading, reloading, error, reload } = useAdminData(loadBrands);
+  const { isBusy, run } = useBusyIds();
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [filter, setFilter] = useState("");
@@ -80,24 +81,27 @@ export default function BrandsTab({ isAdmin, notify }) {
     reload();
   }
 
-  async function handleDelete(brand) {
-    try {
-      // The database refuses to delete a brand that still has phones.
-      const { total } = await getCatalogue({ brand_id: brand.id }, 1, { fresh: true });
+  function handleDelete(brand) {
+    // Busy from the phone count to the end of the delete, so a second click can't start another.
+    run(brand.id, async () => {
+      try {
+        // The database refuses to delete a brand that still has phones.
+        const { total } = await getCatalogue({ brand_id: brand.id }, 1, { fresh: true });
 
-      if (total > 0) {
-        notify(`${brand.name} still has ${total} ${total === 1 ? "phone" : "phones"}. Move or delete them first.`, "error");
-        return;
+        if (total > 0) {
+          notify(`${brand.name} still has ${total} ${total === 1 ? "phone" : "phones"}. Move or delete them first.`, "error");
+          return;
+        }
+
+        if (!window.confirm(`Delete the brand ${brand.name}?`)) return;
+
+        await deleteBrand(brand.id);
+        notify(`Deleted ${brand.name}.`);
+        reload();
+      } catch (err) {
+        notify(errorText(err, "Could not delete the brand."), "error");
       }
-
-      if (!window.confirm(`Delete the brand ${brand.name}?`)) return;
-
-      await deleteBrand(brand.id);
-      notify(`Deleted ${brand.name}.`);
-      reload();
-    } catch (err) {
-      notify(errorText(err, "Could not delete the brand."), "error");
-    }
+    });
   }
 
   const query = filter.trim().toLowerCase();
@@ -128,7 +132,7 @@ export default function BrandsTab({ isAdmin, notify }) {
         onChange={(event) => setFilter(event.target.value)}
       />
 
-      <LoadState loading={loading} error={error} errorMessage="Could not load brands." />
+      <LoadState loading={loading} reloading={reloading} error={error} errorMessage="Could not load brands." />
       {brands && visible.length === 0 && <EmptyNote>No brands match.</EmptyNote>}
 
       <ul className="admin-list">
@@ -154,9 +158,11 @@ export default function BrandsTab({ isAdmin, notify }) {
                   <span className="admin-list-title">{brand.name}</span>
                 </div>
                 <div className="ui-actions admin-list-actions">
-                  <button type="button" className="ui-btn ui-btn-small" onClick={() => setEditingId(brand.id)}><Icon name="edit" /> Edit</button>
+                  <button type="button" className="ui-btn ui-btn-small" disabled={isBusy(brand.id)} onClick={() => setEditingId(brand.id)}>
+                    <Icon name="edit" /> Edit
+                  </button>
                   {isAdmin && (
-                    <button type="button" className="ui-btn ui-btn-small ui-btn-danger" onClick={() => handleDelete(brand)}>
+                    <button type="button" className="ui-btn ui-btn-small ui-btn-danger" disabled={isBusy(brand.id)} onClick={() => handleDelete(brand)}>
                       <Icon name="trash" /> Delete
                     </button>
                   )}

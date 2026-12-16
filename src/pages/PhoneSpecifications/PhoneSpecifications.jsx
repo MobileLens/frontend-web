@@ -13,14 +13,16 @@ import {
 import { addFavorite, getFavorites, removeFavorite } from "../../api/favorites";
 import CameraSpecs from "../../components/CameraSpecs/CameraSpecs";
 import Icon from "../../components/Icon/Icon";
+import { PhoneImage } from "../../components/PhoneCard/PhoneCard";
 import PhotoViewer from "../../components/PhotoViewer/PhotoViewer";
 import { openInViewer } from "../../components/PhotoViewer/openInViewer";
-import { isLoggedIn } from "../../utils/auth";
+import { useAuth } from "../../context/useAuth";
 import { recordRecentPhone } from "../../utils/recentPhones";
 import { shotCameras } from "../../utils/shotDetails";
 import { formatEquivalentFocal, sortCameras } from "../../utils/camera";
 import {
   formatReleaseDate,
+  formatViews,
   photoCameraLabel,
   photoCaption,
 } from "../../utils/format";
@@ -117,7 +119,10 @@ function SamplePhotos({ phoneId, cameras }) {
 }
 
 function FavoriteButton({ phoneId }) {
-  const [isFavorite, setIsFavorite] = useState(false);
+  // null until the favourites load: a click before then could add a phone that is already in them.
+  const [isFavorite, setIsFavorite] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
@@ -128,15 +133,25 @@ function FavoriteButton({ phoneId }) {
       (favorites) => {
         if (!ignore) setIsFavorite(favorites.some((item) => item.smartphoneId === phoneId));
       },
-      (err) => console.error(err),
+      (err) => {
+        console.error(err);
+        if (!ignore) setLoadFailed(true);
+      },
     );
 
     return () => {
       ignore = true;
     };
-  }, [phoneId]);
+  }, [phoneId, loadAttempt]);
 
   async function toggle() {
+    // The favourites couldn't be read: the button retries that instead of guessing.
+    if (loadFailed) {
+      setLoadFailed(false);
+      setLoadAttempt((attempt) => attempt + 1);
+      return;
+    }
+
     setBusy(true);
     setError(false);
 
@@ -155,17 +170,23 @@ function FavoriteButton({ phoneId }) {
     }
   }
 
+  const loading = isFavorite === null && !loadFailed;
+  let label = isFavorite ? "In favorites" : "Add to favorites";
+  if (loading) label = "Favorites";
+  if (error || loadFailed) label = "Try again";
+
   return (
     <button
       type="button"
       onClick={toggle}
-      disabled={busy}
+      disabled={busy || loading}
+      aria-busy={loading || undefined}
       className={`ui-btn ${isFavorite ? "ui-btn-active" : ""}`}
-      aria-pressed={isFavorite}
-      title={error ? "Could not update favorites. Try again." : undefined}
+      aria-pressed={isFavorite === null ? undefined : isFavorite}
+      title={loadFailed ? "Could not load your favorites. Try again." : error ? "Could not update favorites. Try again." : undefined}
     >
       <Icon name="heart" />
-      {error ? "Try again" : isFavorite ? "In favorites" : "Add to favorites"}
+      {label}
     </button>
   );
 }
@@ -227,25 +248,9 @@ function SpecsSkeleton() {
   );
 }
 
-function PhoneImageLarge({ phone }) {
-  const src = phone.imageMediumUrl || phone.imageUrl;
-
-  return (
-    <div className="phone-image-wrapper">
-      {src ? (
-        <img src={src} alt={phone.modelName} decoding="async" />
-      ) : (
-        <svg viewBox="0 0 36 64" width="48" height="64" style={{ opacity: 0.3 }} aria-hidden="true">
-          <rect x="1" y="1" width="34" height="62" rx="6" fill="none" stroke="currentColor" strokeWidth="2" />
-        </svg>
-      )}
-    </div>
-  );
-}
-
 function PhoneDetails({ phoneId }) {
   const location = useLocation();
-  const loggedIn = isLoggedIn();
+  const { signedIn } = useAuth();
 
   // Details already loaded (back navigation, hover), otherwise what the previous list knew.
   const [phone, setPhone] = useState(() => peekSmartphone(phoneId) ?? null);
@@ -320,7 +325,9 @@ function PhoneDetails({ phoneId }) {
 
       {shown ? (
         <div className="phone-header-card">
-          <PhoneImageLarge phone={shown} />
+          <div className="phone-image-wrapper">
+            <PhoneImage phone={shown} size="large" alt={shown.modelName} />
+          </div>
 
           <div className="phone-info-content">
             <span className="meta-label">{shown.brandName || "Brand"}</span>
@@ -328,9 +335,8 @@ function PhoneDetails({ phoneId }) {
 
             <p className="phone-subline">
               {shown.releaseDate && <>Released {formatReleaseDate(shown.releaseDate)} · </>}
-              {typeof shown.viewCount === "number" && (
-                <>{shown.viewCount.toLocaleString("en-US")} {shown.viewCount === 1 ? "view" : "views"} · </>
-              )}
+              {/* a list's preview may not carry the count; the full record soon will */}
+              {typeof shown.viewCount === "number" && <>{formatViews(shown.viewCount)} · </>}
               <span className={`ui-badge ${shown.verified ? "" : "phone-badge-muted"}`}>
                 {shown.verified ? "Verified" : "Not verified"}
               </span>
@@ -341,7 +347,7 @@ function PhoneDetails({ phoneId }) {
             )}
 
             <div className="phone-actions">
-              {loggedIn ? (
+              {signedIn ? (
                 <FavoriteButton phoneId={phoneId} />
               ) : (
                 <Link to="/login" className="ui-btn" title="Log in to save favorites">

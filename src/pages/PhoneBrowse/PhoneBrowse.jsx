@@ -44,6 +44,12 @@ function toNumber(text) {
   return text === "" ? null : Number(text);
 }
 
+// The ?page= param as a whole page number; anything else (2.5, abc, 0) means the first page.
+function parsePage(text) {
+  const page = Number(text);
+  return Number.isSafeInteger(page) && page > 0 ? page : 1;
+}
+
 function Select({ label, value, options, format = String, anyLabel, onChange }) {
   return (
     <select
@@ -430,7 +436,8 @@ function PhoneBrowse() {
   const [brands, setBrands] = useState([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const requestedPage = Math.max(1, Number(searchParams.get("page")) || 1);
+  const pageParam = searchParams.get("page");
+  const requestedPage = parsePage(pageParam);
   const bodyKey = JSON.stringify(searchBody(filter, { q: query, sort, page: requestedPage, limit: PAGE_SIZE }));
 
   const [state, setState] = useState(() => ({
@@ -473,6 +480,28 @@ function PhoneBrowse() {
     };
   }, [bodyKey]);
 
+  // Past the last page (an old link, or fewer matches now): the last page replaces this history
+  // entry. An unusable ?page= (2.5, abc) is cleaned up the same way.
+  const loaded = state.loadedKey === bodyKey ? state.result : null;
+  const lastPage = loaded ? Math.max(1, Math.ceil(loaded.total / (loaded.limit || PAGE_SIZE))) : null;
+  const pastEnd = lastPage !== null && requestedPage > lastPage;
+  const validPage = pastEnd ? lastPage : requestedPage;
+
+  useEffect(() => {
+    const wanted = validPage > 1 ? String(validPage) : null;
+    if (pageParam === wanted) return;
+
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (wanted) {
+        next.set("page", wanted);
+      } else {
+        next.delete("page");
+      }
+      return next;
+    }, { replace: true });
+  }, [pageParam, validPage, setSearchParams]);
+
   function updateParams(changes, { keepPage = false } = {}) {
     const next = new URLSearchParams(searchParams);
 
@@ -500,7 +529,8 @@ function PhoneBrowse() {
 
   const { result, error } = state;
   // The previous results stay on screen, dimmed, until the new ones arrive.
-  const updating = state.loadedKey !== bodyKey && !peekCatalogueSearch(JSON.parse(bodyKey));
+  // Past the end counts too: the last page is on its way, so no "No phones match" in between.
+  const updating = pastEnd || (state.loadedKey !== bodyKey && !peekCatalogueSearch(JSON.parse(bodyKey)));
 
   const brandNames = new Map(brands.map((brand) => [brand.id, brand.name]));
   const chips = filterChips(filter, brandNames);
@@ -595,7 +625,7 @@ function PhoneBrowse() {
               </ul>
             )}
 
-            {totalPages > 1 && (
+            {totalPages > 1 && !pastEnd && (
               <nav className="catalog-pagination" aria-label="Pages">
                 <button type="button" className="ui-btn ui-btn-small" disabled={page <= 1} onClick={() => goToPage(page - 1)}>
                   <Icon name="arrowLeft" /> Previous

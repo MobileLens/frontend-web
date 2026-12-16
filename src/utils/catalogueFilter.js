@@ -294,18 +294,24 @@ export function anyLensVideoValues(facets) {
   return videoValues(merged);
 }
 
-// Video on every rear lens: per resolution the smaller of the wide and ultra-wide maxima.
+// Video on every rear lens: per resolution the smaller of the wide and ultra-wide maxima. A resolution
+// only one of them records is not offered: the other lens can't film it. A type with no video data
+// at all is left out rather than emptying the list.
 export function everyLensVideoValues(facets) {
-  const merged = {};
+  let merged = null;
 
   for (const kind of ["wide", "ultrawide"]) {
-    const facet = facetFor(kind, facets);
-    for (const [width, fps] of Object.entries(facet?.videoMaxFpsByWidth || {})) {
-      if (fps != null) merged[width] = Math.min(merged[width] ?? Infinity, fps);
-    }
+    const known = Object.entries(facetFor(kind, facets)?.videoMaxFpsByWidth || {}).filter(([, fps]) => fps != null);
+    if (known.length === 0) continue;
+    const byWidth = Object.fromEntries(known);
+    merged = merged == null
+      ? byWidth
+      : Object.fromEntries(Object.entries(merged).filter(([width]) => width in byWidth).map(([width, fps]) => [width, Math.min(fps, byWidth[width])]));
   }
 
-  return videoValues(merged);
+  // Known on both, but no resolution in common: nothing to offer (not the unknown-data defaults).
+  if (merged != null && Object.keys(merged).length === 0) return { widths: [], frameRates: () => [] };
+  return videoValues(merged || {});
 }
 
 // A range never turns around: moving one end past the other brings the other along.

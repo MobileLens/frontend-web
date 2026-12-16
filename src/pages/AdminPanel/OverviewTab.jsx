@@ -7,7 +7,7 @@ import { formatDateTime } from "./adminUtils";
 const QUEUES = [
   ["pendingReviews", "Reviews to verify", "reviews"],
   ["pendingSubmissions", "Cameras to verify", "cameras"],
-  ["pendingPhotos", "Gallery photos to verify", "media"],
+  ["pendingMedia", "Photos and videos to verify", "media"],
   ["unverifiedPhones", "Phones to verify", "phones"],
 ];
 
@@ -39,7 +39,7 @@ const banColumns = [
   { key: "active", label: "Status", render: (row) => (row.active ? "Active" : "Ended") },
 ];
 
-export default function OverviewTab({ dashboard, stats, isAdmin, onOpenTab }) {
+export default function OverviewTab({ dashboard, stats, countsError, isAdmin, onOpenTab }) {
   if (!dashboard) return null;
 
   const openButton = (tab, label) => (
@@ -49,6 +49,11 @@ export default function OverviewTab({ dashboard, stats, isAdmin, onOpenTab }) {
   return (
     <>
       <Section title="Waiting for you">
+        {countsError && (
+          <p className="admin-hint admin-section-intro" role="status">
+            Could not count the photos, videos and phones waiting; open their tabs to see them.
+          </p>
+        )}
         <div className="stats-grid">
           {QUEUES.map(([key, title, tab]) => (
             <button key={key} type="button" className="stat-card stat-card-link" onClick={() => onOpenTab(tab)}>

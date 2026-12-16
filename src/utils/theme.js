@@ -25,16 +25,30 @@ export function setTheme(theme) {
     // private mode: the choice lasts until the page is reloaded
   }
 
+  applyTheme(theme);
+  window.dispatchEvent(new Event(THEME_EVENT));
+}
+
+function applyTheme(theme) {
   if (theme === "auto") {
     delete document.documentElement.dataset.theme;
   } else {
     document.documentElement.dataset.theme = theme;
   }
-
-  window.dispatchEvent(new Event(THEME_EVENT));
 }
 
+// THEME_EVENT covers this tab; the storage event a choice made in another tab (key null: storage cleared).
 export function subscribeTheme(listener) {
+  function onStorage(event) {
+    if (event.key !== null && event.key !== STORAGE_KEY) return;
+    applyTheme(getTheme());
+    listener();
+  }
+
   window.addEventListener(THEME_EVENT, listener);
-  return () => window.removeEventListener(THEME_EVENT, listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(THEME_EVENT, listener);
+    window.removeEventListener("storage", onStorage);
+  };
 }

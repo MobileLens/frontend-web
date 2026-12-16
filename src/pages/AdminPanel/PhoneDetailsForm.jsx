@@ -5,7 +5,26 @@ import { getBrands } from "../../api/brands";
 import { Field } from "./adminUi";
 import { errorText } from "./adminUtils";
 
-const RELEASE_DATE = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+const RELEASE_DATE = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;
+// POST/PATCH /api/smartphones take at most 20 model codes.
+const MAX_CODES = 20;
+// The device-image upload takes photos up to 60 MB (PHOTO_MAX in the API's upload route).
+const MAX_IMAGE_BYTES = 60 * 1024 * 1024;
+
+// YYYY, YYYY-MM or YYYY-MM-DD with a real month and day (not 2024-13-45 or 2023-02-29).
+function validReleaseDate(text) {
+  const match = RELEASE_DATE.exec(text);
+  if (!match) return false;
+
+  const [year, month, day] = match.slice(1).map((part) => (part === undefined ? null : Number(part)));
+  if (month !== null && (month < 1 || month > 12)) return false;
+  if (day !== null) {
+    // Day 0 of the next month is the last day of this one.
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (day < 1 || day > daysInMonth) return false;
+  }
+  return true;
+}
 
 function parseCodes(text) {
   return text.split(/[,\n]/).map((code) => code.trim()).filter(Boolean);
@@ -51,6 +70,11 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
     event.target.value = "";
     if (!file) return;
 
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError("The image is larger than 60 MB.");
+      return;
+    }
+
     setUploading(true);
     setError("");
 
@@ -69,15 +93,20 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
 
     if (!brandId) return setError("Choose a brand.");
     if (!modelName.trim()) return setError("Enter the model name.");
-    if (releaseDate.trim() && !RELEASE_DATE.test(releaseDate.trim())) {
-      return setError("Release date must be YYYY, YYYY-MM or YYYY-MM-DD.");
+    if (releaseDate.trim() && !validReleaseDate(releaseDate.trim())) {
+      return setError("Release date must be a real date as YYYY, YYYY-MM or YYYY-MM-DD.");
+    }
+
+    const buildModels = parseCodes(codes);
+    if (buildModels.length > MAX_CODES) {
+      return setError(`Enter at most ${MAX_CODES} model codes (now ${buildModels.length}).`);
     }
 
     const values = {
       brandId,
       modelName: modelName.trim(),
       releaseDate: releaseDate.trim() || null,
-      buildModels: parseCodes(codes),
+      buildModels,
     };
     if (image.changed) values.imageUrl = image.value;
 
@@ -129,10 +158,16 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
           <div className="ui-actions">
             <label className="ui-btn ui-btn-small">
               {uploading ? "Uploading…" : image.preview ? "Replace image" : "Upload image"}
-              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden disabled={uploading} onChange={handleImage} />
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden disabled={uploading || saving} onChange={handleImage} />
             </label>
             {image.preview && (
-              <button type="button" className="ui-btn ui-btn-small" onClick={() => setImage({ preview: null, changed: true, value: null })}>
+              // Not during an upload: the finished upload would bring the removed image back.
+              <button
+                type="button"
+                className="ui-btn ui-btn-small"
+                disabled={uploading || saving}
+                onClick={() => setImage({ preview: null, changed: true, value: null })}
+              >
                 <Icon name="trash" /> Remove image
               </button>
             )}

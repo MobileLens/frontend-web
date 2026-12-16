@@ -1,7 +1,6 @@
 import { useState } from "react";
 import Icon from "../../components/Icon/Icon";
 import { CAMERA_TYPE_LABELS, OIS_LABELS } from "../../utils/format";
-import { parseMp } from "../../utils/photoResolutions";
 import PhotoSizesEditor from "./PhotoSizesEditor";
 import { Field } from "./adminUi";
 import {
@@ -11,8 +10,9 @@ import {
   cameraToForm,
   emptyCameraForm,
   formToCamera,
+  toNumber,
 } from "./cameraSpec";
-import { errorText } from "../../api/client";
+import { errorText } from "./adminUtils";
 
 const FACING_LABELS = { back: "Back", front: "Front", other: "Other" };
 
@@ -66,6 +66,9 @@ export default function CameraForm({ camera, submitLabel, onSubmit, onCancel }) 
       setSaving(false);
     }
   }
+
+  // Read as on submit (toNumber), so the photo-size editor and the saved value never disagree.
+  const sensorMp = toNumber(form.resolutionMp);
 
   const numberInput = (key, hint) => (
     <input
@@ -127,7 +130,7 @@ export default function CameraForm({ camera, submitLabel, onSubmit, onCancel }) 
 
       <PhotoSizesEditor
         sizes={form.photoResolutionsMp}
-        resolutionMp={parseMp(form.resolutionMp)}
+        resolutionMp={Number.isFinite(sensorMp) && sensorMp > 0 ? sensorMp : null}
         activeResolutionMp={camera?.activeResolutionMp}
         onChange={(sizes) => set("photoResolutionsMp", sizes)}
       />

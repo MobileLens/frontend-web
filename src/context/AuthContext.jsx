@@ -91,6 +91,7 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         currentUser,
+        signedIn: Boolean(token),
         loading,
         sessionError,
         isStaff: STAFF_ROLES.includes(currentUser?.role),

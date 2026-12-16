@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 
 import RouteErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
@@ -10,6 +10,7 @@ import ScrollToTop from "./components/ScrollToTop/ScrollToTop";
 
 import Home from "./pages/Home/Home";
 import PhoneBrowse from "./pages/PhoneBrowse/PhoneBrowse";
+import NotFound from "./pages/NotFound/NotFound";
 import PhoneSpecifications from "./pages/PhoneSpecifications/PhoneSpecifications";
 
 // Split out so the first visit stays light: the main pages are in the first download, the others
@@ -53,39 +54,77 @@ function SearchRedirect() {
   return <Navigate to={`/browse${search}`} replace />;
 }
 
+// React Router reuses a page whose address only changes its parameter (/review/A → /review/B), so
+// these pages are keyed by it: the new one starts empty instead of keeping the old one's state.
+function ReviewPage() {
+  const { reviewId } = useParams();
+  return <Review key={reviewId} />;
+}
+
+function ReviewThreadPage() {
+  const { phoneId } = useParams();
+  return <ReviewThread key={phoneId} />;
+}
+
+// The editor loads a review by its id, or starts a new one about the ?phone= phone.
+function ReviewEditorPage() {
+  const { reviewId } = useParams();
+  const [searchParams] = useSearchParams();
+  return <ReviewEditor key={reviewId ?? `new|${searchParams.get("phone") ?? ""}`} />;
+}
+
+// What every page shares: the navbar and footer, and the page in between.
+function Layout() {
+  return (
+    <>
+      <ScrollToTop />
+      <Navbar />
+
+      <RouteErrorBoundary>
+        <Suspense fallback={<PageSkeleton />}>
+          <Outlet />
+        </Suspense>
+      </RouteErrorBoundary>
+
+      <Footer />
+    </>
+  );
+}
+
+// A data router, so pages can use useBlocker (the review editor guards unsaved text with it).
+const router = createBrowserRouter(
+  [
+    {
+      element: <Layout />,
+      children: [
+        { path: "/", element: <Home /> },
+        { path: "/register", element: <Register /> },
+        { path: "/login", element: <Login /> },
+        { path: "/forgot-password", element: <ForgotPassword /> },
+        { path: "/reset-password", element: <ResetPassword /> },
+        { path: "/search", element: <SearchRedirect /> },
+        { path: "/browse", element: <PhoneBrowse /> },
+        { path: "/phone/:phoneId", element: <PhoneSpecifications /> },
+        { path: "/phone/:phoneId/reviews", element: <ReviewThreadPage /> },
+        { path: "/review/new", element: <ReviewEditorPage /> },
+        { path: "/review/:reviewId", element: <ReviewPage /> },
+        { path: "/review/:reviewId/edit", element: <ReviewEditorPage /> },
+        { path: "/reviews/mine", element: <MyReviews /> },
+        { path: "/compare", element: <PhoneComparison /> },
+        { path: "/favorites", element: <Favorites /> },
+        { path: "/account", element: <Account /> },
+        { path: "/admin_panel", element: <AdminPanel /> },
+        { path: "*", element: <NotFound /> },
+      ],
+    },
+  ],
+  { basename: import.meta.env.BASE_URL },
+);
+
 function App() {
   return (
     <AuthProvider>
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <ScrollToTop />
-        <Navbar />
-
-        <RouteErrorBoundary>
-          <Suspense fallback={<PageSkeleton />}>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/search" element={<SearchRedirect />} />
-              <Route path="/browse" element={<PhoneBrowse />} />
-              <Route path="/phone/:phoneId" element={<PhoneSpecifications />} />
-              <Route path="/phone/:phoneId/reviews" element={<ReviewThread />} />
-              <Route path="/review/new" element={<ReviewEditor />} />
-              <Route path="/review/:reviewId" element={<Review />} />
-              <Route path="/review/:reviewId/edit" element={<ReviewEditor />} />
-              <Route path="/reviews/mine" element={<MyReviews />} />
-              <Route path="/compare" element={<PhoneComparison />} />
-              <Route path="/favorites" element={<Favorites />} />
-              <Route path="/account" element={<Account />} />
-              <Route path="/admin_panel" element={<AdminPanel />} />
-            </Routes>
-          </Suspense>
-        </RouteErrorBoundary>
-
-        <Footer />
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </AuthProvider>
   );
 }

@@ -16,7 +16,7 @@ import Icon from "../../components/Icon/Icon";
 import { PhoneImage } from "../../components/PhoneCard/PhoneCard";
 import { PhoneThumb } from "../../components/PhoneSearch/PhoneSearch";
 import {
-  cameraSlots,
+  comparisonSlots,
   compareSlots,
   equivalentAperture,
   formatAperture,
@@ -212,7 +212,8 @@ function Compare() {
 
   // Phones deleted from the catalogue are skipped by the API.
   const phones = ids.length >= 2 ? details.filter((phone) => ids.includes(phone.id)) : [];
-  const slotsByPhone = phones.map((phone) => cameraSlots(phone.cameras));
+  // Lenses of one type are lined up by focal length (a lone 5× telephoto sits beside the other phone's 5×, not its 3×).
+  const slotsByPhone = comparisonSlots(phones.map((phone) => phone.cameras));
   const slots = [...new Set(slotsByPhone.flatMap((slots) => Object.keys(slots)))].sort(compareSlots);
 
   return (

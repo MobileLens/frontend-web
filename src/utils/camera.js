@@ -1,5 +1,6 @@
-import { CAMERA_TYPE_LABELS, equivalentFocal } from "./format";
-import { binnedPixelPitch, formatMp } from "./photoResolutions";
+import { formatDenominatorOf, photoSensorPixels, rawAspectRatio, sensorDiagonalMm, sensorDimensionsMm } from "./cameraCharts.js";
+import { CAMERA_TYPE_LABELS, equivalentFocal } from "./format.js";
+import { binnedPixelPitch, formatMp } from "./photoResolutions.js";
 
 // How spec values read everywhere, the same as the iOS app (Models/ValueFormatter.swift):
 // 35 mm equivalents: focal length whole ("26 mm"), aperture one decimal ("f/9.2").
@@ -9,8 +10,6 @@ import { binnedPixelPitch, formatMp } from "./photoResolutions";
 
 const FACING_ORDER = { back: 0, front: 1, other: 2 };
 const TYPE_ORDER = { wide: 0, ultrawide: 1, tele: 2, macro: 3, other: 4 };
-
-const FULL_FRAME_DIAGONAL_MM = 43.27;
 
 function twoDecimalsTrimmed(value) {
   const text = value.toFixed(2);
@@ -93,80 +92,28 @@ export function formatAutofocus(camera) {
   return camera.afZones > 0 ? "Yes" : "No";
 }
 
-function rawAspectRatio(camera) {
-  if (camera.photoWidthPx > 0 && camera.photoHeightPx > 0) {
-    return Math.max(camera.photoWidthPx, camera.photoHeightPx) / Math.min(camera.photoWidthPx, camera.photoHeightPx);
-  }
-
-  const sides = (camera.aspectRatio || "").split(":").map(Number);
-  if (sides.length !== 2 || !sides.every((side) => side > 0)) return null;
-  return Math.max(...sides) / Math.min(...sides);
-}
-
-// The photo's pixels when they are the sensor's (within 5 %); a smaller photo is a binned output.
-function sensorPixels(camera) {
-  if (!(camera.photoWidthPx > 0 && camera.photoHeightPx > 0 && camera.resolutionMp > 0)) return null;
-  const photoMp = (camera.photoWidthPx * camera.photoHeightPx) / 1_000_000;
-  if (Math.abs(photoMp - camera.resolutionMp) / camera.resolutionMp > 0.05) return null;
-
-  return {
-    width: Math.max(camera.photoWidthPx, camera.photoHeightPx),
-    height: Math.min(camera.photoWidthPx, camera.photoHeightPx),
-  };
-}
-
 export function formatSensorPixels(camera) {
-  const pixels = sensorPixels(camera);
+  const pixels = photoSensorPixels(camera);
   return pixels ? `${pixels.width} × ${pixels.height} px` : null;
 }
 
-// The sensor's size in millimetres, the same way as the iOS app (CameraSpecification.swift):
-// a. with the pixel pitch: pixels × pitch (the photo's pixels, else derived from the megapixels and the raw ratio);
-// b. otherwise from the crop factor: diagonal 43.27 / crop split by the raw ratio;
-// c. otherwise null.
-function sensorSizeMm(camera) {
-  const ratio = rawAspectRatio(camera);
-  const pitchMm = camera.pixelPitchUm / 1000;
-
-  if (camera.pixelPitchUm > 0) {
-    const pixels = sensorPixels(camera);
-    if (pixels) return { width: pixels.width * pitchMm, height: pixels.height * pitchMm };
-
-    if (ratio && camera.resolutionMp > 0) {
-      const width = Math.sqrt(camera.resolutionMp * 1_000_000 * ratio);
-      return { width: width * pitchMm, height: (width / ratio) * pitchMm };
-    }
-  }
-
-  if (camera.cropFactor > 0 && ratio) {
-    const height = FULL_FRAME_DIAGONAL_MM / camera.cropFactor / Math.sqrt(1 + ratio * ratio);
-    return { width: height * ratio, height };
-  }
-
-  return null;
-}
-
-// "≈5.65 × 4.23 mm"
+// "≈5.65 × 4.23 mm": the size the sensor chart draws (cameraCharts.js sensorDimensionsMm), from the
+// pixel pitch, else the crop factor, else the stored format.
 export function formatSensorDimensions(camera) {
-  const size = sensorSizeMm(camera);
+  const size = sensorDimensionsMm(camera);
   return size ? `≈${size.width.toFixed(2)} × ${size.height.toFixed(2)} mm` : null;
 }
 
 // The stored format as it is (1/1.28", 1"), otherwise an estimate marked with "≈": the backend's
-// sensorFormatApprox, so every client shows the same, or the same formula here for older answers.
-// The "inch" of sensor names is the old vidicon tube convention, not 25.4 mm: 16 mm of diagonal per
-// inch from 1/2" up, 18 mm for smaller sensors (the 16 mm rule alone shows a 7.06 mm sensor as
-// 1/2.27" instead of 1/2.55").
+// sensorFormatApprox, so every client shows the same, or the same formula here for older answers
+// (the diagonal and the 1/x" naming of cameraCharts.js, which draws the chart).
 export function formatSensorSize(camera) {
   const exact = camera.sensorFormat?.trim().replace(/["″”]+$/, "");
   if (exact) return `${exact}"`;
   if (camera.sensorFormatApprox) return `≈${camera.sensorFormatApprox}"`;
 
-  const size = sensorSizeMm(camera);
-  const diagonal = size ? Math.hypot(size.width, size.height) : camera.cropFactor > 0 ? FULL_FRAME_DIAGONAL_MM / camera.cropFactor : null;
-  if (!diagonal) return "—";
-
-  const denominator = (diagonal < 8 ? 18 : 16) / diagonal;
+  const denominator = formatDenominatorOf(sensorDiagonalMm(camera));
+  if (!denominator) return "—";
   return denominator < 1.05
     ? `≈${Number((1 / denominator).toFixed(1))}"`
     : `≈1/${upToTwoDecimals(denominator)}"`;
@@ -202,9 +149,14 @@ function videoAspect(mode) {
   return short > 0 ? Math.max(mode.widthPx, mode.heightPx) / short : null;
 }
 
+// Open gate records the whole (near 4:3) sensor, so it is a large mode: a 4:3 frame narrower than
+// Full HD (640×480, 1440×1080) is just a small format, not open gate. A note saying so always counts.
+const OPEN_GATE_MIN_SIDE = 1920;
+
 function isOpenGate(mode) {
   const ratio = videoAspect(mode);
-  return (ratio !== null && ratio <= 1.55) || /open gate/i.test(mode.note || "");
+  if (ratio === null) return false;
+  return /open gate/i.test(mode.note || "") || (ratio <= 1.55 && Math.max(mode.widthPx, mode.heightPx) >= OPEN_GATE_MIN_SIDE);
 }
 
 /**
@@ -217,7 +169,7 @@ export function videoSummary(modes) {
 
   for (const mode of modes || []) {
     const ratio = videoAspect(mode);
-    if (isOpenGate(mode) || ratio === null || ratio < 1.7 || ratio > 1.92) continue;
+    if (isOpenGate(mode) || ratio === null || ratio < 1.7 || ratio > 1.92 || !(mode.fpsMax > 0)) continue;
 
     const side = Math.max(mode.widthPx, mode.heightPx);
     const index = VIDEO_LABELS.findIndex(({ min, max }) => side >= min && side <= max);
@@ -243,15 +195,18 @@ export function videoSummary(modes) {
   }
 
   const pixels = (mode) => mode.widthPx * mode.heightPx;
+  const fpsOf = (mode) => (mode.fpsMax > 0 ? mode.fpsMax : 0);
   const openGate = (modes || []).filter(isOpenGate).reduce(
-    (top, mode) => (!top || pixels(mode) > pixels(top) || (pixels(mode) === pixels(top) && mode.fpsMax > top.fpsMax) ? mode : top),
+    (top, mode) => (!top || pixels(mode) > pixels(top) || (pixels(mode) === pixels(top) && fpsOf(mode) > fpsOf(top)) ? mode : top),
     null,
   );
 
   if (openGate) {
     const note = openGate.note?.trim();
+    // An unknown frame rate is left out rather than read "up to 0 fps".
+    const fps = fpsOf(openGate) ? ` up to ${Math.round(openGate.fpsMax)} fps` : "";
     entries.push({
-      text: `Open gate ${openGate.widthPx}×${openGate.heightPx} up to ${Math.round(openGate.fpsMax)} fps`,
+      text: `Open gate ${openGate.widthPx}×${openGate.heightPx}${fps}`,
       note: note && !/^open gate$/i.test(note) ? note : null,
     });
   }
@@ -274,6 +229,73 @@ export function cameraSlots(cameras) {
   }
 
   return slots;
+}
+
+const slotKey = (base, row) => (row > 0 ? `${base}-${row + 1}` : base);
+
+// Cost of a lens in a row: how far apart the focal lengths are, in stops of zoom. Unknown fits anywhere.
+function focalDistance(camera, reference) {
+  const a = equivalentFocal(camera);
+  const b = reference && equivalentFocal(reference);
+  return a > 0 && b > 0 ? Math.abs(Math.log(a / b)) : 0;
+}
+
+// Rows for `lenses` (sorted by focal length) among `rows` (at least as many), order kept, the total
+// focal distance as small as possible. Returns the row of each lens.
+function nearestRows(lenses, rows) {
+  const n = lenses.length;
+  const m = rows.length;
+  // best[i][j]: cost of placing the first i lenses in the first j rows.
+  const best = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(Infinity));
+  best[0].fill(0);
+  for (let i = 1; i <= n; i += 1) {
+    for (let j = i; j <= m; j += 1) {
+      best[i][j] = Math.min(best[i][j - 1], best[i - 1][j - 1] + focalDistance(lenses[i - 1], rows[j - 1]));
+    }
+  }
+
+  const placed = new Array(n);
+  for (let i = n, j = m; i > 0; j -= 1) {
+    if (best[i][j] !== best[i][j - 1] || j === i) {
+      placed[i - 1] = j - 1;
+      i -= 1;
+    }
+  }
+  return placed;
+}
+
+/**
+ * cameraSlots() for the phones of a comparison, with lenses of one type lined up by 35 mm
+ * equivalent focal length rather than by rank: next to a phone with 3× and 5× telephotos, a phone
+ * with only a 5× has it in the second telephoto row, not the first. With the same number of lenses
+ * every phone keeps the order of cameraSlots(). Returns one slots object per phone.
+ */
+export function comparisonSlots(camerasByPhone) {
+  const groups = camerasByPhone.map((cameras) => {
+    const byBase = new Map();
+    for (const camera of sortCameras(cameras || [])) {
+      const base = `${camera.facing}-${camera.type}`;
+      byBase.set(base, [...(byBase.get(base) || []), camera]);
+    }
+    return byBase;
+  });
+  const slotsByPhone = groups.map(() => ({}));
+  const bases = new Set(groups.flatMap((byBase) => [...byBase.keys()]));
+
+  for (const base of bases) {
+    const lists = groups.map((byBase) => byBase.get(base) || []);
+    // The phone with the most lenses of the type sets the rows (the first such phone on a tie).
+    const rows = lists.reduce((most, list) => (list.length > most.length ? list : most), []);
+
+    lists.forEach((list, phone) => {
+      const placed = list.length === rows.length ? list.map((_, index) => index) : nearestRows(list, rows);
+      list.forEach((camera, index) => {
+        slotsByPhone[phone][slotKey(base, placed[index])] = camera;
+      });
+    });
+  }
+
+  return slotsByPhone;
 }
 
 function parseSlot(slot) {

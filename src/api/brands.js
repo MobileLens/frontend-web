@@ -1,7 +1,8 @@
 import { cached } from "./cache";
 import { apiFetch } from "./client";
 
-// [{ id, name, logoUrl }], alphabetical. fresh: skip the five-minute browser cache (after an edit).
+// [{ id, name, logoUrl }], alphabetical. fresh (after an edit): skip both the one-minute app cache
+// (cache.js) and the browser's HTTP cache, which the backend allows for five minutes.
 export function getBrands({ fresh = false } = {}) {
   return cached("brands", () => apiFetch("/api/brands", fresh ? { cache: "no-cache" } : {}), { fresh });
 }

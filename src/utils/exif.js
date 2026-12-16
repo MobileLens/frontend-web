@@ -74,14 +74,16 @@ function readJpeg(view) {
   return null;
 }
 
+// The eXIf chunk may come after the image data (the PNG spec allows it anywhere before IEND), so
+// the chunks are walked by their lengths to the end, not only up to the first IDAT.
 function readPng(view) {
   let offset = 8;
 
   while (offset + 8 <= view.byteLength) {
     const length = view.getUint32(offset);
     const type = ascii(view, offset + 4, 4);
-    if (type === "eXIf") return readExifPayload(view, offset + 8);
-    if (type === "IDAT" || type === "IEND") return null;
+    if (type === "IEND") return null;
+    if (type === "eXIf") return offset + 8 + length <= view.byteLength ? readExifPayload(view, offset + 8) : null;
     offset += 12 + length;
   }
 

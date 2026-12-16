@@ -70,11 +70,9 @@ export async function apiFetch(endpoint, { keepCache = false, anonymous = false,
     clearCache();
   }
 
-  if (response.status === 204) {
-    return null;
-  }
-
-  return response.json();
+  // 204, or a 200 with an empty body: response.json() would throw on "".
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
 }
 
 // What to tell the user about a failed request: the backend's own message when it sent one,

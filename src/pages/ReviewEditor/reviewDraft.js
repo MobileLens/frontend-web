@@ -29,6 +29,13 @@ export function draftFromReview(review) {
   };
 }
 
+// New photos added after the ones already on the list, as many as fit under `max`; `leftOut` are
+// the ones that didn't fit. Checked when they're added, since another pick can land meanwhile.
+export function addPhotos(current, added, max) {
+  const room = Math.max(0, max - current.length);
+  return { photos: [...current, ...added.slice(0, room)], leftOut: added.slice(room) };
+}
+
 // The text, then one caption paragraph per photo, in the photos' order.
 export function contentMarkdown(body, photos) {
   return body.trim() + captionBlock(captionsInOrder(photos));

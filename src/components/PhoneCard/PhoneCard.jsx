@@ -78,6 +78,23 @@ export function CompareButton({ phone, className = "phone-card-action" }) {
   );
 }
 
+// Marks a phone with published reviews (comparison reviews included); nothing when it has none or
+// the list item carries no reviewCount.
+export function ReviewBadge({ count, className = "" }) {
+  if (!(count > 0)) {
+    return null;
+  }
+
+  const label = `${count} published ${count === 1 ? "review" : "reviews"}`;
+
+  return (
+    <span className={`review-badge ${className}`} role="img" aria-label={label} title={label}>
+      <Icon name="review" />
+      {count}
+    </span>
+  );
+}
+
 // `phoneId` overrides `phone.id` (favourites list items carry `smartphoneId`). `action` adds a button.
 export function PhoneCard({ phone, phoneId = phone.id, rank, meta, action }) {
   const identified = { ...phone, id: phoneId };
@@ -103,6 +120,7 @@ export function PhoneCard({ phone, phoneId = phone.id, rank, meta, action }) {
             </span>
           )}
           <PhoneImage phone={phone} />
+          <ReviewBadge count={phone.reviewCount} className="phone-card-reviews" />
         </div>
 
         <div className="phone-card-body">

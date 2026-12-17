@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { getBrands } from "../../api/brands";
 import { getCatalogueFacets, peekCatalogueSearch, prefetchSmartphone, searchCatalogue } from "../../api/smartphones";
 import Icon from "../../components/Icon/Icon";
-import { CompareButton, PhoneCard, PhoneGridSkeleton, PhoneImage, ReviewBadge } from "../../components/PhoneCard/PhoneCard";
+import { CompareButton, PhoneCard, PhoneGridSkeleton, PhoneImage } from "../../components/PhoneCard/PhoneCard";
 import { SegmentedSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
 import {
   EMPTY_FILTER,
@@ -93,7 +93,6 @@ function PhoneListRow({ phone }) {
           <span className="catalog-row-model">
             {phone.modelName}
             {phone.verified === false && <span className="catalog-row-tag">Unverified</span>}
-            <ReviewBadge count={phone.reviewCount} />
           </span>
         </span>
 

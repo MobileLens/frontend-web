@@ -414,33 +414,6 @@
   color: var(--text-secondary);
 }
 
-/* Published reviews: a filled pill, unlike the outlined "Unverified" tag */
-.review-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.1rem 0.5rem 0.1rem 0.4rem;
-  border-radius: 999px;
-  background-color: var(--primary);
-  color: var(--on-primary);
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-}
-
-.review-badge .icon {
-  stroke-width: 2;
-}
-
-.phone-card-reviews {
-  position: absolute;
-  z-index: 1;
-  bottom: 0.625rem;
-  left: 0.75rem;
-}
-
 .phone-card-body {
   display: flex;
   flex-direction: column;

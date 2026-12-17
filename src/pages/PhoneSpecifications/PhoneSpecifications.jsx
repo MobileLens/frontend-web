@@ -11,6 +11,7 @@ import {
   removePhoneFromCompare,
 } from "../../api/compare";
 import { addFavorite, getFavorites, removeFavorite } from "../../api/favorites";
+import { getReviewsBySmartphoneId } from "../../api/reviews";
 import CameraSpecs from "../../components/CameraSpecs/CameraSpecs";
 import Icon from "../../components/Icon/Icon";
 import { PhoneImage } from "../../components/PhoneCard/PhoneCard";
@@ -292,6 +293,27 @@ function PhoneDetails({ phoneId }) {
     recordSmartphoneView(phoneId).catch((err) => console.error(err));
   }, [phoneId]);
 
+  // Published reviews mentioning the phone, comparison ones included: the same request as the
+  // reviews page's, so opening it next is instant. null while loading or when it failed.
+  const [reviewCount, setReviewCount] = useState({ phoneId: null, count: null });
+
+  useEffect(() => {
+    let ignore = false;
+
+    getReviewsBySmartphoneId(phoneId).then(
+      (reviews) => {
+        if (!ignore) setReviewCount({ phoneId, count: reviews.length });
+      },
+      (err) => console.error(err),
+    );
+
+    return () => {
+      ignore = true;
+    };
+  }, [phoneId]);
+
+  const reviews = reviewCount.phoneId === phoneId ? reviewCount.count : null;
+
   // For the compare picker's "Recently viewed" tab.
   useEffect(() => {
     if (phone?.id === phoneId) recordRecentPhone(phone);
@@ -378,8 +400,14 @@ function PhoneDetails({ phoneId }) {
                 </button>
               )}
 
-              <Link to={`/phone/${phoneId}/reviews`} className="ui-btn">
-                <Icon name="comment" /> Reviews
+              <Link
+                to={`/phone/${phoneId}/reviews`}
+                className="ui-btn"
+                aria-label={reviews > 0 ? `Reviews: ${reviews} published` : undefined}
+              >
+                <Icon name="comment" />
+                {reviews === 0 ? "No reviews yet" : "Reviews"}
+                {reviews > 0 && <span className="phone-review-count">{reviews}</span>}
               </Link>
             </div>
 

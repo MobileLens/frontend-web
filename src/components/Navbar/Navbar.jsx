@@ -35,17 +35,17 @@ function Navbar() {
       </Link>
 
       <div className="navbar-links">
-        <NavLink to="/browse" className="nav-link"><Icon name="search" /> Browse</NavLink>
+        <NavLink to="/browse" className="nav-link"><Icon name="search" /> <span>Browse</span></NavLink>
         <NavLink
           to="/compare"
           className="nav-link"
           aria-label={compareCount ? `Compare, ${compareCount} ${compareCount === 1 ? "phone" : "phones"} added` : "Compare"}
         >
-          <Icon name="compare" /> Compare
+          <Icon name="compare" /> <span>Compare</span>
           {compareCount > 0 && <span className="nav-badge" aria-hidden="true">{compareCount}</span>}
         </NavLink>
-        {loggedIn && <NavLink to="/favorites" className="nav-link"><Icon name="heart" /> Favorites</NavLink>}
-        {loggedIn && <NavLink to="/reviews/mine" className="nav-link"><Icon name="comment" /> My reviews</NavLink>}
+        {loggedIn && <NavLink to="/favorites" className="nav-link"><Icon name="heart" /> <span>Favorites</span></NavLink>}
+        {loggedIn && <NavLink to="/reviews/mine" className="nav-link"><Icon name="comment" /> <span>My reviews</span></NavLink>}
 
         <div className="navbar-actions">
           {loggedIn ? (

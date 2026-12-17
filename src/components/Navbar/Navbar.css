@@ -56,8 +56,12 @@
   background-color: var(--surface-muted);
 }
 
+/* Only the label is underlined: on the link itself the underline also ran under the badge */
 .nav-link.active {
   font-weight: 600;
+}
+
+.nav-link.active > span:not(.nav-badge) {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.35em;

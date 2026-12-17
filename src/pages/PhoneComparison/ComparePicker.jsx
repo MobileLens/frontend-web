@@ -59,6 +59,18 @@ export default function ComparePicker({ excludeIds, onPick }) {
     if (value === "recent") setRecent(getRecentPhones());
   }
 
+  // Tabs as the ARIA pattern expects: one tab stop, the arrow keys (and Home/End) move between tabs.
+  function handleTabKey(event) {
+    const index = tabs.findIndex((item) => item.value === tab);
+    const moves = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+
+    const next = (moves[event.key] + tabs.length) % tabs.length;
+    choose(tabs[next].value);
+    event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
+  }
+
   function handlePick(phone) {
     onPick(phone);
     setQuery("");
@@ -81,13 +93,14 @@ export default function ComparePicker({ excludeIds, onPick }) {
 
   return (
     <div className="phone-search compare-add compare-picker">
-      <div className="compare-picker-tabs" role="tablist" aria-label="Add from">
+      <div className="compare-picker-tabs" role="tablist" aria-label="Add from" onKeyDown={handleTabKey}>
         {tabs.map((item) => (
           <button
             key={item.value}
             type="button"
             role="tab"
             aria-selected={tab === item.value}
+            tabIndex={tab === item.value ? 0 : -1}
             className={`compare-picker-tab ${tab === item.value ? "is-active" : ""}`}
             onClick={() => choose(item.value)}
           >

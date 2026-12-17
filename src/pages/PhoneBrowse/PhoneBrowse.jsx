@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getBrands } from "../../api/brands";
 import { getCatalogueFacets, peekCatalogueSearch, prefetchSmartphone, searchCatalogue } from "../../api/smartphones";
@@ -12,8 +12,8 @@ import {
   OPTIONAL_LENSES,
   SORT_OPTIONS,
   STABILISATION_OPTIONS,
-  anyLensVideoValues,
   apertureLabel,
+  bounds,
   decodeFilter,
   encodeFilter,
   everyLensVideoValues,
@@ -25,24 +25,28 @@ import {
   searchBody,
   sensorLabel,
   togglePreset,
+  videoSummary,
   videoWidthLabel,
-  withMax,
-  withMin,
-  withSensorFrom,
-  withSensorTo,
   withVideoWidth,
 } from "../../utils/catalogueFilter";
 import { formatReleaseDate, formatViews } from "../../utils/format";
+import { StopRangeSlider, StopSlider } from "./FilterSliders";
 import "./PhoneBrowse.css";
 
 const PAGE_SIZE = 24;
-const COUNT_DELAY_MS = 300;
+// Filters apply on their own once a control stops changing (a slider being dragged, say)
+const APPLY_DELAY_MS = 250;
 const FIRST_RELEASE_YEAR = 2010;
+// Past this many brands the list gets a search field
+const BRAND_SEARCH_FROM = 8;
 
+// Oldest first, as the slider runs
 const RELEASE_YEARS = Array.from(
   { length: new Date().getFullYear() - FIRST_RELEASE_YEAR + 2 },
-  (_, index) => String(new Date().getFullYear() + 1 - index),
+  (_, index) => FIRST_RELEASE_YEAR + index,
 );
+
+const ANY = "Any";
 
 // Grid of cards or list of rows; a preference of this browser, so not part of the URL.
 const VIEW_STORAGE_KEY = "catalogueView";
@@ -124,39 +128,10 @@ function PhoneListSkeleton({ count = 8 }) {
   );
 }
 
-function toNumber(text) {
-  return text === "" ? null : Number(text);
-}
-
 // The ?page= param as a whole page number; anything else (2.5, abc, 0) means the first page.
 function parsePage(text) {
   const page = Number(text);
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
-}
-
-function Select({ label, value, options, format = String, anyLabel, onChange }) {
-  return (
-    <select
-      className="ui-select"
-      aria-label={label}
-      value={value ?? ""}
-      onChange={(event) => onChange(toNumber(event.target.value))}
-    >
-      <option value="">{anyLabel}</option>
-      {options.map((option) => (
-        <option key={option} value={option}>{format(option)}</option>
-      ))}
-    </select>
-  );
-}
-
-function Row({ label, children }) {
-  return (
-    <div className="fp-row">
-      <span className="fp-row-label">{label}</span>
-      <div className="fp-row-controls">{children}</div>
-    </div>
-  );
 }
 
 function Toggle({ label, checked, onChange }) {
@@ -176,62 +151,125 @@ function Capsule({ selected, onClick, children }) {
   );
 }
 
-function VideoRow({ value = {}, values, onChange }) {
+// A native select drawn as the site's controls, with its own chevron.
+function Select({ label, value, onChange, children }) {
   return (
-    <Row label="Video">
-      <Select
-        label="Video resolution"
-        anyLabel="Any"
+    <span className="fp-select">
+      <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+        {children}
+      </select>
+      <Icon name="chevronDown" />
+    </span>
+  );
+}
+
+// "≥ value" on a scale of minimums that starts at Any.
+function MinimumSlider({ title, values, value, format, label = format, onChange }) {
+  const index = values.indexOf(value);
+  return (
+    <StopSlider
+      title={title}
+      labels={[ANY, ...values.map(label)]}
+      selected={index + 1}
+      valueText={value != null ? `≥ ${format(value)}` : ANY}
+      onSelect={(stop) => onChange(stop > 0 ? values[stop - 1] : null)}
+    />
+  );
+}
+
+function VideoSliders({ value = {}, values, onChange }) {
+  return (
+    <>
+      <MinimumSlider
+        title="Video resolution"
+        values={values.widths}
         value={value.width}
-        options={values.widths}
         format={videoWidthLabel}
         onChange={(width) => onChange(withVideoWidth(value, width, values))}
       />
-      <Select
-        label="Video frame rate"
-        anyLabel="Any fps"
+      <MinimumSlider
+        title="Frame rate"
+        values={values.frameRates(value.width)}
         value={value.fps}
-        options={values.frameRates(value.width)}
         format={(fps) => `${fps} fps`}
+        label={String}
         onChange={(fps) => onChange({ ...value, fps })}
       />
-    </Row>
+    </>
   );
 }
 
-function FocalRow({ value, values, onChange }) {
+function FocalSlider({ value, values, onChange }) {
   return (
-    <Row label="Focal">
-      <Select label="Shortest focal length" anyLabel="From" value={value.focalMin} options={values.focals} format={focalLabel}
-        onChange={(next) => onChange(withMin(value, "focalMin", "focalMax", next))} />
-      <Select label="Longest focal length" anyLabel="To" value={value.focalMax} options={values.focals} format={focalLabel}
-        onChange={(next) => onChange(withMax(value, "focalMin", "focalMax", next))} />
-    </Row>
+    <StopRangeSlider
+      title="Focal length"
+      stops={values.focals}
+      start={value.focalMin}
+      end={value.focalMax}
+      valueText={bounds(value.focalMin, value.focalMax, focalLabel) ?? ANY}
+      startLabel={focalLabel(values.focals[0])}
+      endLabel={focalLabel(values.focals.at(-1))}
+      onChange={(focalMin, focalMax) => onChange({ ...value, focalMin, focalMax })}
+    />
   );
 }
 
-function ApertureRow({ value, values, onChange }) {
+function ApertureSlider({ value, values, onChange }) {
   return (
-    <Row label="Aperture">
-      <Select label="Brightest aperture" anyLabel="From" value={value.apertureMin} options={values.apertures} format={apertureLabel}
-        onChange={(next) => onChange(withMin(value, "apertureMin", "apertureMax", next))} />
-      <Select label="Darkest aperture" anyLabel="To" value={value.apertureMax} options={values.apertures} format={apertureLabel}
-        onChange={(next) => onChange(withMax(value, "apertureMin", "apertureMax", next))} />
-    </Row>
+    <StopRangeSlider
+      title="Aperture"
+      stops={values.apertures}
+      start={value.apertureMin}
+      end={value.apertureMax}
+      valueText={bounds(value.apertureMin, value.apertureMax, apertureLabel, { below: "up to ", above: "from " }) ?? ANY}
+      startLabel={apertureLabel(values.apertures[0])}
+      endLabel={apertureLabel(values.apertures.at(-1))}
+      onChange={(apertureMin, apertureMax) => onChange({ ...value, apertureMin, apertureMax })}
+    />
   );
 }
 
-function ResolutionRow({ value, values, onChange }) {
+// From the largest sensor (the smallest denominator) on the left to the smallest on the right.
+// sensorTo is the largest sensor allowed, so it's the left handle.
+function SensorSlider({ value, values, onChange }) {
+  const stops = [...values.sensors].sort((a, b) => a - b);
+  const { sensorFrom, sensorTo } = value;
+  // Both ends named in the slider's order, largest first
+  const valueText = sensorFrom != null && sensorTo != null && sensorFrom !== sensorTo
+    ? `${sensorLabel(sensorTo)}–${sensorLabel(sensorFrom)}`
+    : bounds(sensorFrom, sensorTo, sensorLabel);
+
   return (
-    <Row label="Resolution">
-      <Select label="Minimum resolution" anyLabel="Any" value={value.resolutionMin} options={values.resolutions}
-        format={(megapixels) => `≥ ${resolutionLabel(megapixels)}`}
-        onChange={(resolutionMin) => onChange({ ...value, resolutionMin })} />
-    </Row>
+    <StopRangeSlider
+      title="Sensor size"
+      stops={stops}
+      start={sensorTo}
+      end={sensorFrom}
+      valueText={valueText ?? ANY}
+      startLabel={sensorLabel(stops[0])}
+      endLabel={sensorLabel(stops.at(-1))}
+      onChange={(largest, smallest) => onChange({ ...value, sensorTo: largest, sensorFrom: smallest })}
+    />
   );
 }
 
-function LensOptions({ lens, value, values, onChange }) {
+function ResolutionSlider({ value, values, onChange }) {
+  return (
+    <StopRangeSlider
+      title="Resolution"
+      stops={values.resolutions}
+      start={value.resolutionMin}
+      end={value.resolutionMax}
+      valueText={bounds(value.resolutionMin, value.resolutionMax, resolutionLabel) ?? ANY}
+      startLabel={resolutionLabel(values.resolutions[0])}
+      endLabel={resolutionLabel(values.resolutions.at(-1))}
+      onChange={(resolutionMin, resolutionMax) => onChange({ ...value, resolutionMin, resolutionMax })}
+    />
+  );
+}
+
+// The lens conditions of one type, as the Android app groups them: optics, stabilisation, video.
+function LensConditions({ lens, value, values, onChange }) {
   function toggleStabilisation(option) {
     const current = value.ois || [];
     onChange({
@@ -241,20 +279,16 @@ function LensOptions({ lens, value, values, onChange }) {
   }
 
   return (
-    <>
-      <FocalRow value={value} values={values} onChange={onChange} />
-      <ApertureRow value={value} values={values} onChange={onChange} />
+    <div className="fp-lens-conditions">
+      <div className="fp-group">
+        <FocalSlider value={value} values={values} onChange={onChange} />
+        <ApertureSlider value={value} values={values} onChange={onChange} />
+        <SensorSlider value={value} values={values} onChange={onChange} />
+        <ResolutionSlider value={value} values={values} onChange={onChange} />
+      </div>
 
-      <Row label="Sensor">
-        <Select label="Smallest sensor" anyLabel="From" value={value.sensorFrom} options={values.sensors} format={sensorLabel}
-          onChange={(next) => onChange(withSensorFrom(value, next))} />
-        <Select label="Largest sensor" anyLabel="To" value={value.sensorTo} options={values.sensors} format={sensorLabel}
-          onChange={(next) => onChange(withSensorTo(value, next))} />
-      </Row>
-
-      <ResolutionRow value={value} values={values} onChange={onChange} />
-
-      <Row label="Stabilisation">
+      <div className="fp-group fp-group-tight">
+        <span className="fs-title">Stabilisation</span>
         <div className="fp-capsules">
           {STABILISATION_OPTIONS.map((option) => (
             <Capsule key={option.value} selected={(value.ois || []).includes(option.value)} onClick={() => toggleStabilisation(option.value)}>
@@ -262,43 +296,165 @@ function LensOptions({ lens, value, values, onChange }) {
             </Capsule>
           ))}
         </div>
-      </Row>
+      </div>
 
-      <VideoRow value={value.video} values={values.video} onChange={(video) => onChange({ ...value, video })} />
+      <div className="fp-group">
+        <VideoSliders value={value.video} values={values.video} onChange={(video) => onChange({ ...value, video })} />
+      </div>
 
       {lens === "wide" && (
-        <Toggle label="Variable aperture" checked={Boolean(value.variable)} onChange={(variable) => onChange({ ...value, variable })} />
+        <div className="fp-group">
+          <Toggle label="Variable aperture" checked={Boolean(value.variable)} onChange={(variable) => onChange({ ...value, variable })} />
+        </div>
       )}
-      {lens === "tele" && (
-        <Toggle label="Variable focal length" checked={Boolean(value.zoom)} onChange={(zoom) => onChange({ ...value, zoom })} />
-      )}
-    </>
+    </div>
   );
 }
 
-function Collapsible({ title, active, children }) {
+/**
+ * A section of the panel that folds away under its title. Folded, the number beside the title
+ * still says how many of its filters are on.
+ */
+function Section({ title, badge = 0, defaultOpen = true, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
+
   return (
-    <details className="fp-section fp-details" open={active || undefined}>
-      <summary>
-        {title}
-        <Icon name="chevronDown" />
-      </summary>
-      <div className="fp-section-body">{children}</div>
-    </details>
+    <section className={`fp-section ${open ? "is-open" : ""}`}>
+      <h3 className="fp-section-heading">
+        <button type="button" className="fp-section-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((value) => !value)}>
+          <span className="fp-section-title">
+            {title}
+            {badge > 0 && <span className="fp-count">{badge}</span>}
+          </span>
+          <Icon name="chevronDown" />
+        </button>
+      </h3>
+      <div className="fp-section-fold" id={bodyId} inert={!open}>
+        <div className="fp-section-clip">
+          <div className="fp-section-body">{children}</div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-// Edits a draft of the filter; nothing changes until "Show N phones". Sort applies at once.
-function FilterPanel({ initial, query, sort, brands, onSort, onApply }) {
-  const [draft, setDraft] = useState(initial);
-  const [selectedLens, setSelectedLens] = useState("wide");
+/**
+ * One row that opens to more controls, as Android's "Video on every rear camera": folded, the
+ * choice shows under its title.
+ */
+function FoldRow({ title, summary, children }) {
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+
+  return (
+    <div className={`fp-fold ${open ? "is-open" : ""}`}>
+      <button type="button" className="fp-fold-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((value) => !value)}>
+        <span className="fp-fold-text">
+          <span className="fs-title">{title}</span>
+          {!open && summary && <span className="fp-fold-summary">{summary}</span>}
+        </span>
+        <Icon name="chevronDown" />
+      </button>
+      {open && (
+        <div className="fp-fold-body" id={bodyId}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// A checklist that stays the same height however many brands there are: it scrolls, and past a
+// few brands a search field narrows it down.
+function BrandPicker({ brands, selected, onToggle }) {
+  const [search, setSearch] = useState("");
+  const needle = search.trim().toLowerCase();
+  const shown = needle ? brands.filter((brand) => brand.name.toLowerCase().includes(needle)) : brands;
+
+  return (
+    <div className="fp-brands">
+      {brands.length > BRAND_SEARCH_FROM && (
+        <span className="fp-brand-search">
+          <Icon name="search" />
+          <input
+            type="search"
+            placeholder="Search brands"
+            aria-label="Search brands"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </span>
+      )}
+      {shown.length > 0 ? (
+        <ul className="fp-brand-list" aria-label="Brands">
+          {shown.map((brand) => (
+            <li key={brand.id}>
+              <label className="fp-brand">
+                <input type="checkbox" checked={selected.includes(brand.id)} onChange={() => onToggle(brand.id)} />
+                <span>{brand.name}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="fp-empty">No brand matches “{search.trim()}”.</p>
+      )}
+    </div>
+  );
+}
+
+
+// Every lens type the Lenses chips offer, in the Android app's order (FilterLensTypes).
+const LENS_TYPES = ["wide", ...OPTIONAL_LENSES];
+
+// The wide lens every phone has: picking its chip only opens its conditions, so it counts as
+// picked while it carries a condition object, even an empty one.
+const isLensPicked = (filter, lens) => (lens === "wide" ? filter.lens.wide !== undefined : filter.lenses.includes(lens));
+
+// Which section each active filter's chip belongs to, for the numbers beside the section titles.
+function sectionCounts(filter) {
+  const counts = { phone: 0, rear: 0, front: 0 };
+  for (const chip of filterChips(filter, new Map())) {
+    if (/^(brand-|all$|from$|to$)/.test(chip.key)) counts.phone += 1;
+    else if (/^(front|twoFront)$/.test(chip.key)) counts.front += 1;
+    else counts.rear += 1;
+  }
+  return counts;
+}
+
+/**
+ * Every change applies on its own, a moment after the last one, so a slider being dragged sends one
+ * search. A change from outside (a chip removed under the results) replaces the panel's copy.
+ * The sections follow the Android app's filter sheet: presets, phone, rear cameras, front cameras.
+ */
+function FilterPanel({ filter, filterText, sort, brands, total, onSort, onApply, onShowResults }) {
+  const [draft, setDraft] = useState(filter);
+  const [syncedText, setSyncedText] = useState(filterText);
+  const [selectedLens, setSelectedLens] = useState(null);
+  // Which way the lens conditions slide in: from the side of the tab just picked
+  const [lensDirection, setLensDirection] = useState(null);
   const [facets, setFacets] = useState({});
-  const [count, setCount] = useState(null);
+
+  if (filterText !== syncedText) {
+    setSyncedText(filterText);
+    if (encodeFilter(draft) !== filterText) setDraft(filter);
+  }
 
   const verifiedOnly = !draft.allPhones;
   const currentFacets = facets[verifiedOnly];
-  const body = useMemo(() => searchBody(draft, { q: query, page: 1, limit: 1 }), [draft, query]);
-  const bodyKey = JSON.stringify(body);
+  const draftText = encodeFilter(draft);
+
+  const applyRef = useRef(onApply);
+  useEffect(() => {
+    applyRef.current = onApply;
+  });
+
+  useEffect(() => {
+    if (draftText === filterText) return undefined;
+    const timer = setTimeout(() => applyRef.current(draftText), APPLY_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [draftText, filterText]);
 
   useEffect(() => {
     let ignore = false;
@@ -315,90 +471,64 @@ function FilterPanel({ initial, query, sort, brands, onSort, onApply }) {
     };
   }, [verifiedOnly]);
 
-  // The live number on the button, once the draft stops changing.
-  useEffect(() => {
-    let ignore = false;
-
-    const timer = setTimeout(() => {
-      searchCatalogue(JSON.parse(bodyKey)).then(
-        (result) => {
-          if (!ignore) setCount(result.total);
-        },
-        () => {
-          if (!ignore) setCount(null);
-        },
-      );
-    }, COUNT_DELAY_MS);
-
-    return () => {
-      ignore = true;
-      clearTimeout(timer);
-    };
-  }, [bodyKey]);
+  const pickedLenses = LENS_TYPES.filter((item) => isLensPicked(draft, item));
+  const lens = pickedLenses.includes(selectedLens) ? selectedLens : pickedLenses[0];
 
   function patch(changes) {
     setDraft((prev) => ({ ...prev, ...changes }));
   }
 
-  function toggleList(key, value) {
+  function toggleBrand(id) {
     setDraft((prev) => ({
       ...prev,
-      [key]: prev[key].includes(value) ? prev[key].filter((item) => item !== value) : [...prev[key], value],
+      brands: prev.brands.includes(id) ? prev.brands.filter((item) => item !== id) : [...prev.brands, id],
     }));
   }
 
-  function toggleLens(lens) {
-    if (draft.lenses.includes(lens)) {
+  function showLens(item) {
+    if (item === lens) return;
+    setLensDirection(lens && LENS_TYPES.indexOf(item) < LENS_TYPES.indexOf(lens) ? "prev" : "next");
+    setSelectedLens(item);
+  }
+
+  function toggleLens(item) {
+    if (isLensPicked(draft, item)) {
       const rest = { ...draft.lens };
-      delete rest[lens];
-      patch({ lenses: draft.lenses.filter((item) => item !== lens), lens: rest });
-      if (selectedLens === lens) setSelectedLens("wide");
+      delete rest[item];
+      patch({ lenses: draft.lenses.filter((other) => other !== item), lens: rest });
     } else {
-      patch({ lenses: [...draft.lenses, lens] });
-      setSelectedLens(lens);
+      patch(item === "wide" ? { lens: { ...draft.lens, wide: {} } } : { lenses: [...draft.lenses, item] });
+      showLens(item);
     }
   }
 
   function applyPreset(preset) {
     const next = togglePreset(preset, draft);
-    // A lens the preset just required with options opens in Lens options, as a lens chip does.
-    const added = next.lenses.find((item) => !draft.lenses.includes(item) && next.lens[item]);
+    // A lens the preset just picked opens in the lens tabs, as a lens chip does.
+    const added = LENS_TYPES.find((item) => !isLensPicked(draft, item) && isLensPicked(next, item));
     setDraft(next);
-    if (added) setSelectedLens(added);
+    if (added) showLens(added);
   }
 
-  function handleSubmit(event) {
-    event.preventDefault();
-    onApply(draft);
-  }
-
-  const lensTabs = ["wide", ...OPTIONAL_LENSES.filter((lens) => draft.lenses.includes(lens))];
-  const lens = lensTabs.includes(selectedLens) ? selectedLens : "wide";
-  const lensConstraint = draft.lens[lens] || {};
-  const hasFilters = encodeFilter(draft) !== "";
+  const lensConstraint = (lens && draft.lens[lens]) || {};
+  const frontValues = lensValues("front", currentFacets, draft.front);
+  const releaseFrom = draft.releaseFrom ? Number(draft.releaseFrom) : null;
+  const releaseTo = draft.releaseTo ? Number(draft.releaseTo) : null;
+  const counts = sectionCounts(draft);
+  const activePresets = FILTER_PRESETS.filter((preset) => isPresetActive(preset, draft)).length;
 
   return (
-    <form className="filter-panel" onSubmit={handleSubmit}>
+    <div className="filter-panel">
       <div className="fp-header">
         <h2 className="fp-title">Filters</h2>
-        <button type="button" className="fp-clear" disabled={!hasFilters} onClick={() => setDraft(EMPTY_FILTER)}>
-          Clear all
-        </button>
+        <Select label="Sort by" value={sort} onChange={onSort}>
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </Select>
       </div>
 
-      <div className="fp-section">
-        <Row label="Sort by">
-          <select className="ui-select" aria-label="Sort by" value={sort} onChange={(event) => onSort(event.target.value)}>
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </Row>
-        <Toggle label="Verified only" checked={verifiedOnly} onChange={(checked) => patch({ allPhones: !checked })} />
-      </div>
-
-      <div className="fp-section">
-        <h3 className="fp-section-title">Quick presets</h3>
+      <Section title="Quick presets" badge={activePresets}>
         <div className="fp-capsules">
           {FILTER_PRESETS.map((preset) => (
             <Capsule key={preset.id} selected={isPresetActive(preset, draft)} onClick={() => applyPreset(preset)}>
@@ -406,100 +536,94 @@ function FilterPanel({ initial, query, sort, brands, onSort, onApply }) {
             </Capsule>
           ))}
         </div>
-      </div>
+      </Section>
 
-      {brands.length > 0 && (
-        <div className="fp-section">
-          <h3 className="fp-section-title">Brands</h3>
+      <Section title="Phone" badge={counts.phone}>
+        {brands.length > 0 && (
+          <div className="fp-group fp-group-tight">
+            <span className="fs-title">Brands</span>
+            <BrandPicker brands={brands} selected={draft.brands} onToggle={toggleBrand} />
+          </div>
+        )}
+        <StopRangeSlider
+          title="Released"
+          stops={RELEASE_YEARS}
+          start={releaseFrom}
+          end={releaseTo}
+          valueText={bounds(releaseFrom, releaseTo, String, { above: "from ", below: "until " }) ?? ANY}
+          startLabel={String(RELEASE_YEARS[0])}
+          endLabel={String(RELEASE_YEARS.at(-1))}
+          onChange={(from, to) => patch({ releaseFrom: from == null ? "" : String(from), releaseTo: to == null ? "" : String(to) })}
+        />
+        <Toggle label="Verified phones only" checked={verifiedOnly} onChange={(checked) => patch({ allPhones: !checked })} />
+      </Section>
+
+      <Section title="Rear cameras" badge={counts.rear}>
+        <div className="fp-group fp-group-tight">
+          <span className="fs-title">Lenses</span>
           <div className="fp-capsules">
-            {brands.map((brand) => (
-              <Capsule key={brand.id} selected={draft.brands.includes(brand.id)} onClick={() => toggleList("brands", brand.id)}>
-                {brand.name}
+            {LENS_TYPES.map((item) => (
+              <Capsule key={item} selected={isLensPicked(draft, item)} onClick={() => toggleLens(item)}>
+                {LENS_LABELS[item]}
               </Capsule>
             ))}
           </div>
         </div>
-      )}
 
-      <div className="fp-section">
-        <h3 className="fp-section-title">Lenses</h3>
-        <div className="fp-capsules">
-          {OPTIONAL_LENSES.map((item) => (
-            <Capsule key={item} selected={draft.lenses.includes(item)} onClick={() => toggleLens(item)}>
-              {LENS_LABELS[item]}
-            </Capsule>
-          ))}
-        </div>
-      </div>
-
-      <div className="fp-section">
-        <h3 className="fp-section-title">Lens options</h3>
-        {lensTabs.length > 1 && (
-          <div className="fp-segments">
-            {lensTabs.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className={item === lens ? "is-active" : ""}
-                aria-pressed={item === lens}
-                onClick={() => setSelectedLens(item)}
-              >
-                {LENS_LABELS[item]}
-              </button>
-            ))}
+        {lens && (
+          <div className="fp-lens-card">
+            {pickedLenses.length > 1 && (
+              <div className="fp-segments">
+                {pickedLenses.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className={item === lens ? "is-active" : ""}
+                    aria-pressed={item === lens}
+                    onClick={() => showLens(item)}
+                  >
+                    {LENS_LABELS[item]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div key={lens} className={lensDirection ? `lens-panel lens-panel-${lensDirection}` : undefined}>
+              <LensConditions
+                lens={lens}
+                value={lensConstraint}
+                values={lensValues(lens, currentFacets, lensConstraint)}
+                onChange={(value) => patch({ lens: { ...draft.lens, [lens]: value } })}
+              />
+            </div>
           </div>
         )}
-        <LensOptions
-          key={lens}
-          lens={lens}
-          value={lensConstraint}
-          values={lensValues(lens, currentFacets, lensConstraint)}
-          onChange={(value) => patch({ lens: { ...draft.lens, [lens]: value } })}
-        />
-      </div>
 
-      <Collapsible title="Any rear lens" active={draft.anyZoom || draft.anyVariable || draft.anyVideo.width != null || draft.anyVideo.fps != null}>
         <Toggle label="Variable focal length" checked={draft.anyZoom} onChange={(anyZoom) => patch({ anyZoom })} />
-        <Toggle label="Variable aperture" checked={draft.anyVariable} onChange={(anyVariable) => patch({ anyVariable })} />
-        <VideoRow value={draft.anyVideo} values={anyLensVideoValues(currentFacets)} onChange={(anyVideo) => patch({ anyVideo })} />
-      </Collapsible>
 
-      <Collapsible title="Every rear lens" active={draft.allVideo.width != null || draft.allVideo.fps != null}>
-        <VideoRow value={draft.allVideo} values={everyLensVideoValues(currentFacets)} onChange={(allVideo) => patch({ allVideo })} />
-      </Collapsible>
+        <FoldRow title="Video on every rear lens" summary={videoSummary(draft.allVideo)}>
+          <VideoSliders value={draft.allVideo} values={everyLensVideoValues(currentFacets)} onChange={(allVideo) => patch({ allVideo })} />
+        </FoldRow>
+      </Section>
 
-      <Collapsible title="Front camera" active={draft.twoFront || Object.keys(draft.front).length > 0}>
-        <FocalRow value={draft.front} values={lensValues("front", currentFacets, draft.front)} onChange={(front) => patch({ front })} />
-        <ApertureRow value={draft.front} values={lensValues("front", currentFacets, draft.front)} onChange={(front) => patch({ front })} />
-        <ResolutionRow value={draft.front} values={lensValues("front", currentFacets, draft.front)} onChange={(front) => patch({ front })} />
-        <VideoRow
+      <Section title="Front camera" badge={counts.front} defaultOpen={counts.front > 0}>
+        <FocalSlider value={draft.front} values={frontValues} onChange={(front) => patch({ front })} />
+        <ApertureSlider value={draft.front} values={frontValues} onChange={(front) => patch({ front })} />
+        <ResolutionSlider value={draft.front} values={frontValues} onChange={(front) => patch({ front })} />
+        <VideoSliders
           value={draft.front.video}
-          values={lensValues("front", currentFacets, draft.front).video}
+          values={frontValues.video}
           onChange={(video) => patch({ front: { ...draft.front, video } })}
         />
         <Toggle label="Two or more front cameras" checked={draft.twoFront} onChange={(twoFront) => patch({ twoFront })} />
-      </Collapsible>
+      </Section>
 
-      <Collapsible title="Release date" active={Boolean(draft.releaseFrom || draft.releaseTo)}>
-        <Row label="Year">
-          <select className="ui-select" aria-label="Released from" value={draft.releaseFrom} onChange={(event) => patch({ releaseFrom: event.target.value })}>
-            <option value="">From</option>
-            {RELEASE_YEARS.map((year) => <option key={year} value={year}>{year}</option>)}
-          </select>
-          <select className="ui-select" aria-label="Released until" value={draft.releaseTo} onChange={(event) => patch({ releaseTo: event.target.value })}>
-            <option value="">To</option>
-            {RELEASE_YEARS.map((year) => <option key={year} value={year}>{year}</option>)}
-          </select>
-        </Row>
-      </Collapsible>
-
+      {/* Phones only: the panel sits above the results there, so this takes you to them */}
       <div className="fp-footer">
-        <button type="submit" className="ui-btn ui-btn-primary">
-          <Icon name="search" />
-          {count === null ? "Show results" : `Show ${count.toLocaleString("en-US")} ${count === 1 ? "phone" : "phones"}`}
+        <button type="button" className="ui-btn ui-btn-primary" onClick={onShowResults}>
+          {total == null ? "Show results" : `Show ${total.toLocaleString("en-US")} ${total === 1 ? "phone" : "phones"}`}
         </button>
       </div>
-    </form>
+    </div>
   );
 }
 
@@ -539,6 +663,7 @@ function PhoneBrowse() {
   const [brands, setBrands] = useState([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [view, setView] = useState(readView);
+  const resultsRef = useRef(null);
 
   function changeView(next) {
     setView(next);
@@ -611,7 +736,7 @@ function PhoneBrowse() {
     }, { replace: true });
   }, [pageParam, validPage, setSearchParams]);
 
-  function updateParams(changes, { keepPage = false } = {}) {
+  function updateParams(changes, { keepPage = false, replace = false } = {}) {
     const next = new URLSearchParams(searchParams);
 
     for (const [key, value] of Object.entries(changes)) {
@@ -623,12 +748,21 @@ function PhoneBrowse() {
     }
 
     if (!keepPage) next.delete("page");
-    setSearchParams(next);
+    setSearchParams(next, { replace });
   }
 
   function applyFilter(nextFilter) {
     updateParams({ f: encodeFilter(nextFilter) });
+  }
+
+  // The panel applies as you go, so its steps replace one history entry instead of piling up.
+  function applyPanelFilter(text) {
+    updateParams({ f: text }, { replace: true });
+  }
+
+  function showResults() {
     setFiltersOpen(false);
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function goToPage(page) {
@@ -693,17 +827,18 @@ function PhoneBrowse() {
         <div className="catalog-layout">
           <aside className={`catalog-filters ${filtersOpen ? "is-open" : ""}`} aria-label="Filters">
             <FilterPanel
-              key={filterText}
-              initial={filter}
-              query={query}
+              filter={filter}
+              filterText={filterText}
               sort={sort}
               brands={brands}
+              total={result ? total : null}
               onSort={(value) => updateParams({ sort: value === "name" ? "" : value })}
-              onApply={applyFilter}
+              onApply={applyPanelFilter}
+              onShowResults={showResults}
             />
           </aside>
 
-          <section className="catalog-results" aria-busy={updating}>
+          <section className="catalog-results" aria-busy={updating} ref={resultsRef}>
             {chips.length > 0 && (
               <ul className="catalog-chips" aria-label="Active filters">
                 {chips.map((chip) => (

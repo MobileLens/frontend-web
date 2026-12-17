@@ -59,7 +59,7 @@
 
 .catalog-layout {
   display: grid;
-  grid-template-columns: calc(300px * var(--ui-scale)) minmax(0, 1fr);
+  grid-template-columns: calc(340px * var(--ui-scale)) minmax(0, 1fr);
   align-items: start;
   gap: 1.75rem;
 }
@@ -86,8 +86,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.85rem 1rem;
+  gap: 1rem;
+  padding: 0.75rem 1.1rem;
   border-bottom: 1px solid var(--border-color);
+}
+
+/* Sort sits beside the title */
+.fp-header .fp-select {
+  flex: 0 1 11rem;
 }
 
 .fp-title {
@@ -97,35 +103,17 @@
   letter-spacing: -0.01em;
 }
 
-.fp-clear {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
-.fp-clear:disabled {
-  color: var(--text-secondary);
-  text-decoration: none;
-  opacity: 0.6;
-  cursor: default;
-}
-
 .fp-section {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.9rem 1rem;
+  padding: 1rem 1.1rem;
   border-bottom: 1px solid var(--border-color);
 }
 
 .fp-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0;
   font-size: 0.85rem;
   font-weight: 600;
@@ -133,42 +121,359 @@
   color: var(--text-primary);
 }
 
+/* How many brands are picked, beside the title */
+.fp-count {
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background-color: var(--primary);
+  font-size: 0.7rem;
+  line-height: 1.1rem;
+  text-align: center;
+  color: var(--on-primary);
+  box-sizing: border-box;
+}
+
 .fp-section-body {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  margin-top: 0.75rem;
+  gap: 1.1rem;
+  padding-top: 0.9rem;
 }
 
-.fp-row {
-  display: grid;
-  grid-template-columns: 4.6rem minmax(0, 1fr);
+.fp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.fp-group-tight {
+  gap: 0.45rem;
+}
+
+/* A select drawn like the site's other controls: same height, its own chevron, no native arrow */
+.fp-select {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.fp-select select {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 2.1rem;
+  padding: 0 2rem 0 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--card-bg);
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.fp-select select:hover {
+  border-color: var(--border-strong);
+}
+
+.fp-select select:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.fp-select .icon {
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+/* Brands: a list that scrolls, so the panel keeps its height however many brands there are */
+.fp-brands {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.fp-brand-search {
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
+  padding: 0 0.7rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-secondary);
 }
 
-.fp-row-label {
+.fp-brand-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.fp-brand-search:focus-within {
+  color: var(--text-primary);
+}
+
+.fp-brand-list {
+  max-height: 11.5rem;
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.fp-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fp-brand:hover {
+  background-color: var(--surface-muted);
+}
+
+.fp-brand input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.fp-brand input::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.28rem;
+  margin-top: -0.1rem;
+  border: solid var(--on-primary);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg) scale(0);
+  transition: transform 0.1s;
+}
+
+.fp-brand input:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.fp-brand input:checked::after {
+  transform: rotate(-45deg) scale(1);
+}
+
+.fp-brand input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.fp-empty {
+  margin: 0;
+  padding: 0.75rem;
   font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
-.fp-row-controls {
+/* Sliders, as in the Android app: a title with the value beside it, a stepped track, labels under */
+.fs {
+  --fs-thumb: 1.1rem;
   display: flex;
-  gap: 0.35rem;
-  min-width: 0;
+  flex-direction: column;
+  gap: 0.3rem;
 }
 
-.fp-row-controls .ui-select {
-  flex: 1;
-  min-width: 0;
-  padding: 0.3rem 0.35rem;
-  border-color: var(--border-color);
-  border-radius: 6px;
+.fs-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.fs-title {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.fs-value {
   font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-secondary);
 }
 
-.fp-row-controls .ui-select:hover {
-  border-color: var(--border-strong);
+.fs-value.is-active {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.fs-control {
+  position: relative;
+  height: 1.5rem;
+}
+
+/* The track runs between the thumbs' centres at either end, where the native input puts them */
+.fs-rail {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--fs-thumb) / 2);
+  left: calc(var(--fs-thumb) / 2);
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--border-color);
+  transform: translateY(-50%);
+}
+
+.fs-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background-color: var(--primary);
+}
+
+.fs-tick {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background-color: var(--text-secondary);
+  opacity: 0.6;
+  transform: translate(-50%, -50%);
+}
+
+.fs-tick.is-in {
+  background-color: var(--on-primary);
+}
+
+.fs-control input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Two inputs on one track: only the thumbs take the pointer, so each can be grabbed */
+.fs-control-range input {
+  pointer-events: none;
+}
+
+.fs-control-range input.is-top {
+  z-index: 1;
+}
+
+.fs-control input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+.fs-control input::-moz-range-track {
+  background: transparent;
+}
+
+.fs-control input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--fs-thumb);
+  height: var(--fs-thumb);
+  margin-top: calc((1.5rem - var(--fs-thumb)) / 2);
+  border: 2px solid var(--card-bg);
+  border-radius: 50%;
+  background-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary), 0 1px 3px rgb(0 0 0 / 0.25);
+  box-sizing: border-box;
+  cursor: grab;
+  pointer-events: auto;
+  transition: transform 0.1s;
+}
+
+.fs-control input::-moz-range-thumb {
+  width: var(--fs-thumb);
+  height: var(--fs-thumb);
+  border: 2px solid var(--card-bg);
+  border-radius: 50%;
+  background-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary), 0 1px 3px rgb(0 0 0 / 0.25);
+  box-sizing: border-box;
+  cursor: grab;
+  pointer-events: auto;
+  transition: transform 0.1s;
+}
+
+.fs-control input:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.15);
+}
+
+.fs-control input:active::-moz-range-thumb {
+  cursor: grabbing;
+  transform: scale(1.15);
+}
+
+.fs-control input:focus-visible {
+  outline: none;
+}
+
+.fs-control input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.fs-control input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+/* Each label under its stop; the first and last kept inside the slider */
+.fs-labels {
+  position: relative;
+  height: 1rem;
+  margin: 0 calc(var(--fs-thumb) / 2);
+  font-size: 0.7rem;
+  line-height: 1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.fs-labels span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.fs-labels span:first-child {
+  left: calc(var(--fs-thumb) / -2) !important;
+  transform: none;
+}
+
+.fs-labels span:last-child {
+  right: calc(var(--fs-thumb) / -2);
+  left: auto !important;
+  transform: none;
 }
 
 .fp-capsules {
@@ -288,39 +593,143 @@
   transform: translateX(0.85rem);
 }
 
-.fp-details summary {
+/* Sections fold under their title; the body slides open with the grid-rows trick */
+.fp-section-heading {
+  margin: 0;
+}
+
+.fp-section-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.85rem;
-  font-weight: 600;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   color: var(--text-primary);
-  list-style: none;
   cursor: pointer;
 }
 
-.fp-details summary::-webkit-details-marker {
-  display: none;
+.fp-section-toggle:focus-visible,
+.fp-fold-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
-.fp-details summary .icon {
+.fp-section-toggle .icon,
+.fp-fold-toggle .icon {
+  flex: none;
   color: var(--text-secondary);
-  transition: transform 0.15s;
+  transition: transform 0.2s;
 }
 
-.fp-details[open] summary .icon {
+.fp-section.is-open .fp-section-toggle .icon,
+.fp-fold.is-open .fp-fold-toggle .icon {
   transform: rotate(180deg);
 }
 
-.fp-details {
-  gap: 0;
+.fp-section-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.fp-section.is-open .fp-section-fold {
+  grid-template-rows: 1fr;
+}
+
+/* Clips the folding body; the extra room keeps slider thumbs and focus rings from being cut */
+.fp-section-clip {
+  min-height: 0;
+  margin: 0 -10px -6px;
+  padding: 0 10px 6px;
+  overflow: hidden;
+}
+
+/* The picked lens's conditions, set apart from the switches under them */
+.fp-lens-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  /* Reaches a little into the section's side padding, so its sliders get more room */
+  margin: 0 -0.55rem;
+  padding: 0.9rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.fp-lens-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.fp-lens-conditions > .fp-group + .fp-group {
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* "Video on every rear lens": one row until opened, the choice under its title */
+.fp-fold {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.fp-fold-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fp-fold-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.fp-fold-summary {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.fp-fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  animation: lens-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --lens-from: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-section-fold,
+  .fp-section-toggle .icon,
+  .fp-fold-toggle .icon {
+    transition: none;
+  }
+
+  .fp-fold-body {
+    animation: none;
+  }
 }
 
 .fp-footer {
   position: sticky;
   bottom: 0;
-  display: flex;
-  padding: 0.75rem 1rem;
+  display: none;
+  padding: 0.75rem 1.1rem;
   background-color: var(--card-bg);
   border-top: 1px solid var(--border-color);
 }
@@ -577,6 +986,11 @@ a.catalog-row-link:focus-visible {
   }
 
   .catalog-toolbar {
+    display: flex;
+  }
+
+  /* The panel sits above the results here: a button takes you to them */
+  .fp-footer {
     display: flex;
   }
 }

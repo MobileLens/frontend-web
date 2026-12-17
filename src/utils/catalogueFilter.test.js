@@ -10,8 +10,29 @@ import {
   filterChips,
   isPresetActive,
   searchBody,
+  stopRange,
+  stopRangeValues,
   togglePreset,
 } from "./catalogueFilter.js";
+
+describe("range sliders", () => {
+  const stops = [13, 14, 16, 20, 24];
+
+  test("open sides sit at the slider's ends", () => {
+    assert.deepEqual(stopRange(stops, null, null), [0, 4]);
+    assert.deepEqual(stopRange(stops, 16, null), [2, 4]);
+  });
+
+  test("a value between stops takes the nearest one", () => {
+    assert.deepEqual(stopRange(stops, 15.9, 21), [2, 3]);
+  });
+
+  test("a handle at an end leaves that side open", () => {
+    assert.deepEqual(stopRangeValues(stops, 0, 4), [null, null]);
+    assert.deepEqual(stopRangeValues(stops, 1, 3), [14, 20]);
+    assert.deepEqual(stopRangeValues(stops, 0, 0), [null, 13]);
+  });
+});
 
 const preset = (id) => FILTER_PRESETS.find((item) => item.id === id);
 const on = (filter, ...ids) => ids.reduce((current, id) => togglePreset(preset(id), current), filter);
@@ -35,6 +56,22 @@ describe("sensor rounding", () => {
     const body = camera({ sensorFrom: 1.5 });
     assert.equal(body.sensorDenominatorMax, 1.575);
     assert.equal("sensorDenominatorMin" in body, false);
+  });
+});
+
+describe("resolution range", () => {
+  const camera = (constraint) => searchBody({ ...EMPTY_FILTER, lens: { wide: constraint } }).cameras[0];
+
+  test("the top bound takes in sensors sold rounded down", () => {
+    const body = camera({ resolutionMin: 12, resolutionMax: 50 });
+    assert.equal(body.resolutionMin, 12);
+    assert.equal(body.resolutionMax, 50.5);
+  });
+
+  test("survives the URL and names both ends on its chip", () => {
+    const filter = decodeFilter(encodeFilter({ ...EMPTY_FILTER, lens: { wide: { resolutionMin: 48, resolutionMax: 108 } } }));
+    assert.deepEqual(filter.lens.wide, { resolutionMin: 48, resolutionMax: 108 });
+    assert.equal(filterChips(filter, new Map())[0].label, "Wide: 48 MP–108 MP");
   });
 });
 

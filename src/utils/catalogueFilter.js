@@ -50,6 +50,8 @@ const APERTURE_STOP_FACTOR = 2 ** (1 / 12);
 // Sensor sizes are rounded classes (a 1/1.56" sensor is sold as a 1/1.5" one, some are estimated
 // from the crop factor), so each bound is widened by 5 %, as the Android app does.
 const SENSOR_ROUNDING = 0.05;
+// A resolution maximum takes in sensors a little over it: 12 MP means up to 12.5 MP.
+const RESOLUTION_TOLERANCE = 0.5;
 
 export const EMPTY_FILTER = {
   brands: [],
@@ -88,7 +90,7 @@ export function encodeFilter(filter) {
 }
 
 const isPlainObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-const CONSTRAINT_NUMBERS = ["focalMin", "focalMax", "apertureMin", "apertureMax", "sensorFrom", "sensorTo", "resolutionMin"];
+const CONSTRAINT_NUMBERS = ["focalMin", "focalMax", "apertureMin", "apertureMax", "sensorFrom", "sensorTo", "resolutionMin", "resolutionMax"];
 
 function cleanVideo(value) {
   const video = {};
@@ -184,6 +186,7 @@ function cameraBody({ type, facing, constraint: c }) {
   if (c.sensorFrom != null) body.sensorDenominatorMax = roundSensor(c.sensorFrom * (1 + SENSOR_ROUNDING));
 
   if (c.resolutionMin != null) body.resolutionMin = c.resolutionMin;
+  if (c.resolutionMax != null) body.resolutionMax = c.resolutionMax + RESOLUTION_TOLERANCE;
   if (c.ois?.length) body.ois = c.ois;
   if (c.variable) body.variableAperture = true;
   if (c.zoom) body.opticalZoom = true;
@@ -275,7 +278,7 @@ export function lensValues(kind, facets, constraint = {}) {
     apertures: keeping(outward(APERTURE_GRID, facet?.eqApertureMin, facet?.eqApertureMax) ?? APERTURE_STOPS, [constraint.apertureMin, constraint.apertureMax]),
     // from the smallest sensor to the largest
     sensors: keeping(outward(SENSOR_GRID, facet?.sensorDenominatorMin, facet?.sensorDenominatorMax) ?? SENSOR_FORMATS, [constraint.sensorFrom, constraint.sensorTo]).slice().sort((a, b) => b - a),
-    resolutions: keeping(outward(RESOLUTION_GRID, facet?.resolutionMpMin, facet?.resolutionMpMax) ?? RESOLUTION_PRESETS, [constraint.resolutionMin]),
+    resolutions: keeping(outward(RESOLUTION_GRID, facet?.resolutionMpMin, facet?.resolutionMpMax) ?? RESOLUTION_PRESETS, [constraint.resolutionMin, constraint.resolutionMax]),
     video: videoValues(facet?.videoMaxFpsByWidth),
   };
 }
@@ -346,6 +349,27 @@ export function withVideoWidth(requirement, width, values) {
   const highest = values.frameRates(width).at(-1);
   if (next.fps != null && highest != null && next.fps > highest) next.fps = highest;
   return next;
+}
+
+// Sliders, as in the Android app (CatalogueFilterOptions.kt): one position per stop, and a handle
+// at either end of a range slider leaves that side open (null).
+
+export function stopIndexOf(stops, value) {
+  let best = 0;
+  stops.forEach((stop, index) => {
+    if (Math.abs(stop - value) < Math.abs(stops[best] - value)) best = index;
+  });
+  return best;
+}
+
+// The handles' positions for a range: [first, last].
+export function stopRange(stops, start, end) {
+  return [start == null ? 0 : stopIndexOf(stops, start), end == null ? stops.length - 1 : stopIndexOf(stops, end)];
+}
+
+// The values at the handles, start to end; null for a side at the slider's end.
+export function stopRangeValues(stops, first, last) {
+  return [first > 0 ? stops[first] : null, last < stops.length - 1 ? stops[last] : null];
 }
 
 // Quick presets, the Android app's (CatalogueFilterPresets.kt): common queries in one tap.
@@ -455,14 +479,14 @@ export const sensorLabel = (value) => (value === 1 ? '1"' : `1/${value}"`);
 export const resolutionLabel = (value) => `${value} MP`;
 export const videoWidthLabel = (value) => VIDEO_WIDTH_LABELS[value] || `${value} px`;
 
-function bounds(min, max, format, { below = "≤ ", above = "≥ " } = {}) {
+export function bounds(min, max, format, { below = "≤ ", above = "≥ " } = {}) {
   if (min != null && max != null) return min === max ? format(min) : `${format(min)}–${format(max)}`;
   if (min != null) return `${above}${format(min)}`;
   if (max != null) return `${below}${format(max)}`;
   return null;
 }
 
-function videoSummary(video = {}) {
+export function videoSummary(video = {}) {
   if (video.width != null && video.fps != null) return `${videoWidthLabel(video.width)} · ${video.fps} fps`;
   if (video.width != null) return videoWidthLabel(video.width);
   if (video.fps != null) return `≥ ${video.fps} fps`;
@@ -474,7 +498,7 @@ function constraintSummary(c = {}) {
     bounds(c.focalMin, c.focalMax, focalLabel),
     bounds(c.apertureMin, c.apertureMax, apertureLabel, { below: "up to ", above: "from " }),
     bounds(c.sensorFrom, c.sensorTo, sensorLabel),
-    c.resolutionMin != null && `≥ ${resolutionLabel(c.resolutionMin)}`,
+    bounds(c.resolutionMin, c.resolutionMax, resolutionLabel),
     c.ois?.length && STABILISATION_OPTIONS.filter((option) => c.ois.includes(option.value)).map((option) => option.label).join("/"),
     videoSummary(c.video),
     c.variable && "variable aperture",

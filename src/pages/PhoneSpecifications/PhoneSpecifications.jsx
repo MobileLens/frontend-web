@@ -197,7 +197,15 @@ function LensBrowser({ cameras }) {
   const [selectedId, setSelectedId] = useState(
     () => (cameras.find((camera) => camera.facing === "back" && camera.type === "wide") || cameras[0])?.id
   );
+  // Which way the specs slide in: from the side of the tab just picked.
+  const [direction, setDirection] = useState(null);
   const selected = cameras.find((camera) => camera.id === selectedId) || cameras[0];
+
+  function selectLens(camera) {
+    if (camera.id === selected.id) return;
+    setDirection(cameras.indexOf(camera) > cameras.indexOf(selected) ? "next" : "prev");
+    setSelectedId(camera.id);
+  }
 
   // Chart labels: the lens name, numbered when two lenses share it ("Telephoto", "Telephoto 2").
   const lensLabel = (camera) => {
@@ -221,7 +229,7 @@ function LensBrowser({ cameras }) {
               type="button"
               className={`lens-tab ${camera.id === selected.id ? "is-active" : ""}`}
               aria-pressed={camera.id === selected.id}
-              onClick={() => setSelectedId(camera.id)}
+              onClick={() => selectLens(camera)}
             >
               <span className="lens-tab-name">{lensTabName(camera)}</span>
               <span className="lens-tab-focal">{formatEquivalentFocal(camera)}</span>
@@ -230,7 +238,9 @@ function LensBrowser({ cameras }) {
         </div>
       )}
 
-      <CameraSpecs key={selected.id} camera={selected} cameras={cameras} lensLabel={lensLabel} />
+      <div key={selected.id} className={direction ? `lens-panel lens-panel-${direction}` : undefined}>
+        <CameraSpecs camera={selected} cameras={cameras} lensLabel={lensLabel} />
+      </div>
     </>
   );
 }

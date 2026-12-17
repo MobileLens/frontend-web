@@ -678,7 +678,29 @@ main,
   font: inherit;
   color: var(--text-primary);
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+/* Dane obiektywu wsuwają się od strony wybranej zakładki */
+.lens-panel {
+  animation: lens-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.lens-panel-prev {
+  --lens-from: -12px;
+}
+
+@keyframes lens-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--lens-from, 12px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lens-panel {
+    animation: none;
+  }
 }
 
 .lens-tab:hover {

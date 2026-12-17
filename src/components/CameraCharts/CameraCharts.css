@@ -69,9 +69,14 @@
   cursor: pointer;
 }
 
-.chart-card-toggle:hover .chart-card-title {
+button.chart-card-toggle:hover .chart-card-title {
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+/* Held open (no fold): the title is a plain heading. */
+.chart-card.is-pinned .chart-card-toggle {
+  cursor: default;
 }
 
 .chart-card-icon {

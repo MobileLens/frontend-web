@@ -25,6 +25,9 @@ import "./CameraSpecs.css";
 
 const EQUIVALENT_CAPTION = "35 mm equiv.";
 
+// Where a group's chart sits open beside its tiles; the same breakpoint as in CameraSpecs.css.
+const CHARTS_BESIDE = "(min-width: 900px)";
+
 // The notable video modes, each with its note under it.
 export function VideoLines({ modes }) {
   const entries = videoSummary(modes);
@@ -77,12 +80,14 @@ export default function CameraSpecs({ camera, cameras = [], lensLabel }) {
     ? rear.filter(hasKnownSensorSize).map(chartInput)
     : hasKnownSensorSize(camera) ? [chartInput(camera)] : [];
   const sensorModel = formatSensorModel(camera.sensorModel);
+  const showFov = fovInputs.length >= 2;
+  const showSensor = sensorInputs.length > 0;
 
   return (
     <div className="spec-groups">
-      <section>
+      <section className={`spec-group ${showFov ? "has-chart" : ""}`}>
         <h3 className="spec-group-title">Optics</h3>
-        <div className="spec-grid spec-grid-2">
+        <div className="spec-grid spec-grid-2 spec-grid-stack">
           <Tile
             icon="focal"
             title="Focal length"
@@ -98,16 +103,16 @@ export default function CameraSpecs({ camera, cameras = [], lensLabel }) {
             actual={formatAperture(camera)}
           />
         </div>
-        {fovInputs.length >= 2 && (
+        {showFov && (
           <div className="spec-chart">
-            <ChartCard id="phone-fov" icon="focal" title="Field of view framing">
+            <ChartCard id="phone-fov" icon="focal" title="Field of view framing" alwaysOpenWhen={CHARTS_BESIDE}>
               <FovDiagram inputs={fovInputs} />
             </ChartCard>
           </div>
         )}
       </section>
 
-      <section>
+      <section className={`spec-group ${showSensor ? "has-chart" : ""}`}>
         <h3 className="spec-group-title">
           Sensor
           {sensorModel && <span className="spec-group-note">{sensorModel}</span>}
@@ -129,9 +134,9 @@ export default function CameraSpecs({ camera, cameras = [], lensLabel }) {
           <Tile icon="grid" title="Pixel pitch" value={formatPixelPitch(camera)} detail={formatBinnedPitch(camera)} />
           <Tile icon="focal" title="Aspect ratio" value={formatAspectRatio(camera)} />
         </div>
-        {sensorInputs.length > 0 && (
+        {showSensor && (
           <div className="spec-chart">
-            <ChartCard id="phone-sensor" icon="sensor" title="Sensor size to scale">
+            <ChartCard id="phone-sensor" icon="sensor" title="Sensor size to scale" alwaysOpenWhen={CHARTS_BESIDE}>
               <SensorScale inputs={sensorInputs} />
             </ChartCard>
           </div>

@@ -146,6 +146,11 @@
 }
 
 @media (max-width: 640px) {
+  /* Wrapped onto two or three rows, a sticky bar would cover a quarter of a phone screen */
+  .navbar {
+    position: static;
+  }
+
   .nav-account-name {
     display: none;
   }

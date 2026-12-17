@@ -1,11 +1,42 @@
 const STORAGE_KEY = "comparePhones";
+const ACTIVE_KEY = "comparePhonesActiveAt";
 const COMPARE_EVENT = "compare-change";
 
 export const MAX_COMPARE_PHONES = 4;
 
+// A list left alone this long (not changed, comparison page not opened) is forgotten.
+const EXPIRE_AFTER_MS = 24 * 60 * 60 * 1000;
+
+// Marks the list as in use now, so it doesn't expire.
+export function touchComparePhones() {
+  try {
+    localStorage.setItem(ACTIVE_KEY, String(Date.now()));
+  } catch {
+    // storage blocked: nothing to expire either
+  }
+}
+
+// Drops the list once it has gone unused for EXPIRE_AFTER_MS. A list stored before the
+// timestamp existed starts its clock now instead of vanishing at once.
+function expireIfStale() {
+  try {
+    if (localStorage.getItem(STORAGE_KEY) == null) return;
+    const activeAt = Number(localStorage.getItem(ACTIVE_KEY));
+    if (!activeAt) {
+      touchComparePhones();
+    } else if (Date.now() - activeAt > EXPIRE_AFTER_MS) {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(ACTIVE_KEY);
+    }
+  } catch {
+    // storage blocked
+  }
+}
+
 function save(phones) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(phones));
+    touchComparePhones();
   } catch (error) {
     console.error("Could not store compare phones:", error);
   }
@@ -26,6 +57,7 @@ export function subscribeCompare(listener) {
 // The stored text of the list: it only changes when the list does, so React can compare it.
 // Storage blocked by the browser throws: an empty list then, not a crashed page.
 export function getCompareSnapshot() {
+  expireIfStale();
   try {
     return localStorage.getItem(STORAGE_KEY) || "[]";
   } catch {
@@ -109,6 +141,7 @@ export function forgetMissingComparePhones(askedIds, foundIds) {
 export function clearComparePhones() {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(ACTIVE_KEY);
   } catch {
     // nothing stored
   }

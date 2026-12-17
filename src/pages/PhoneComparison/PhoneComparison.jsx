@@ -10,6 +10,7 @@ import {
   getComparePhones,
   removePhoneFromCompare,
   restoreComparePhones,
+  touchComparePhones,
 } from "../../api/compare";
 import { VideoLines } from "../../components/CameraSpecs/CameraSpecs";
 import Icon from "../../components/Icon/Icon";
@@ -123,6 +124,12 @@ function Compare() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  // Looking at the comparison keeps it from expiring (the list was read, and a stale one
+  // dropped, during the first render, before this runs).
+  useEffect(() => {
+    if (selected.length > 0) touchComparePhones();
+  }, [selected.length]);
 
   const ids = selected.map((phone) => phone.id);
   const idsKey = ids.join(",");

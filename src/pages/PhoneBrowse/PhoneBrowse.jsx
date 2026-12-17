@@ -170,7 +170,7 @@ function LensOptions({ lens, value, values, onChange }) {
 
       <ResolutionRow value={value} values={values} onChange={onChange} />
 
-      <Row label="Stabilis.">
+      <Row label="Stabilisation">
         <div className="fp-capsules">
           {STABILISATION_OPTIONS.map((option) => (
             <Capsule key={option.value} selected={(value.ois || []).includes(option.value)} onClick={() => toggleStabilisation(option.value)}>

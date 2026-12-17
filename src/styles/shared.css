@@ -544,7 +544,24 @@ img.is-loading {
   background-image: linear-gradient(90deg, transparent, var(--border-color), transparent);
   background-repeat: no-repeat;
   background-size: 40% 100%;
-  animation: page-shimmer 1.3s ease-in-out infinite;
+  /* Pojawia się z opóźnieniem: gdy dane przyjdą szybko, szary błysk w ogóle się nie pokaże */
+  animation:
+    fade-in 0.2s ease-out 0.15s backwards,
+    page-shimmer 1.3s ease-in-out infinite;
+}
+
+/* Strona i nowe elementy list wchodzą płynnie zamiast doskakiwać */
+main,
+.phone-grid > li,
+.catalog-list > li,
+.release-list > li {
+  animation: fade-in 0.18s ease-out backwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .skeleton {
@@ -593,6 +610,13 @@ img.is-loading {
   .skeleton-area {
     animation: none;
     background-image: none;
+  }
+
+  main,
+  .phone-grid > li,
+  .catalog-list > li,
+  .release-list > li {
+    animation: none;
   }
 }
 

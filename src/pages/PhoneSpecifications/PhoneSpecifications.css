@@ -1,6 +1,7 @@
 .phone-details-page {
   width: 100%;
-  max-width: calc(900px * var(--ui-scale));
+  /* the site's content width (.page-inner, navbar, footer) plus this page's side padding */
+  max-width: calc(1046px * var(--ui-scale) + 3rem);
   margin: 2.5rem auto;
   padding: 0 1.5rem;
   box-sizing: border-box;
@@ -202,5 +203,24 @@
 @media (max-width: 700px) {
   .photo-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones: the spec tiles are cards already, so the sections drop their own card and the page
+   its wide gutters, giving the tiles the screen's width. */
+@media (max-width: 480px) {
+  .phone-details-page {
+    padding: 0 1rem;
+  }
+
+  .phone-section {
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+  }
+
+  .phone-section-title {
+    margin-bottom: 1rem;
   }
 }

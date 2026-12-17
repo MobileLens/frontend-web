@@ -7,15 +7,19 @@ const releaseDateFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-// Release dates come as YYYY, YYYY-MM or YYYY-MM-DD; only full dates are reformatted.
+const releaseMonthFormat = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
+
+// Release dates come as YYYY, YYYY-MM or YYYY-MM-DD: "Sep 20, 2024", "May 2012" or "2012".
 export function formatReleaseDate(releaseDate) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) {
+  const month = /^\d{4}-\d{2}$/.test(releaseDate);
+  if (!month && !/^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) {
     return releaseDate;
   }
 
-  const date = new Date(releaseDate);
+  const date = new Date(month ? `${releaseDate}-01` : releaseDate);
   // a well-formed but impossible date ("2024-13-01") is shown as sent, not thrown on
-  return Number.isNaN(date.getTime()) ? releaseDate : releaseDateFormat.format(date);
+  if (Number.isNaN(date.getTime())) return releaseDate;
+  return (month ? releaseMonthFormat : releaseDateFormat).format(date);
 }
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });

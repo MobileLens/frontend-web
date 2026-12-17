@@ -47,7 +47,9 @@ const FALLBACK_FOCALS = {
 // One value picked as both ends means that value, give or take these.
 const FOCAL_TOLERANCE = 0.5;
 const APERTURE_STOP_FACTOR = 2 ** (1 / 12);
-const SENSOR_TOLERANCE = 0.004;
+// Sensor sizes are rounded classes (a 1/1.56" sensor is sold as a 1/1.5" one, some are estimated
+// from the crop factor), so each bound is widened by 5 %, as the Android app does.
+const SENSOR_ROUNDING = 0.05;
 
 export const EMPTY_FILTER = {
   brands: [],
@@ -154,6 +156,9 @@ export function browseUrl(filter) {
   return `/browse?f=${encodeURIComponent(encodeFilter({ ...EMPTY_FILTER, ...filter }))}`;
 }
 
+// 1.5 * 1.05 is 1.5750000000000002 in floating point; the request carries 1.575.
+const roundSensor = (value) => Math.round(value * 10000) / 10000;
+
 function cameraBody({ type, facing, constraint: c }) {
   const body = { facing };
   if (type) body.type = type;
@@ -175,13 +180,8 @@ function cameraBody({ type, facing, constraint: c }) {
   }
 
   // The smallest sensor has the largest denominator.
-  if (c.sensorFrom != null && c.sensorFrom === c.sensorTo) {
-    body.sensorDenominatorMin = c.sensorFrom - SENSOR_TOLERANCE;
-    body.sensorDenominatorMax = c.sensorFrom + SENSOR_TOLERANCE;
-  } else {
-    if (c.sensorTo != null) body.sensorDenominatorMin = c.sensorTo;
-    if (c.sensorFrom != null) body.sensorDenominatorMax = c.sensorFrom;
-  }
+  if (c.sensorTo != null) body.sensorDenominatorMin = roundSensor(c.sensorTo * (1 - SENSOR_ROUNDING));
+  if (c.sensorFrom != null) body.sensorDenominatorMax = roundSensor(c.sensorFrom * (1 + SENSOR_ROUNDING));
 
   if (c.resolutionMin != null) body.resolutionMin = c.resolutionMin;
   if (c.ois?.length) body.ois = c.ois;
@@ -348,6 +348,105 @@ export function withVideoWidth(requirement, width, values) {
   return next;
 }
 
+// Quick presets, the Android app's (CatalogueFilterPresets.kt): common queries in one tap.
+// `lens` sets options of a lens (a lens other than the wide one is then required too), `lenses`
+// only requires lenses, `allVideo` sets the video every rear lens must film.
+
+export const FILTER_PRESETS = [
+  { id: "largeMainSensor", label: 'Main sensor ≥ 1/1.5"', lens: { wide: { sensorFrom: 1.5 } } },
+  { id: "variableMain", label: "Var. aperture (main)", lens: { wide: { variable: true } } },
+  { id: "threeCameras", label: "UW + wide + tele", lenses: ["ultrawide", "tele"] },
+  { id: "longTele", label: "Tele ≥ 100 mm", lens: { tele: { focalMin: 100 } } },
+  { id: "largeTeleSensor", label: 'Tele sensor ≥ 1/2"', lens: { tele: { sensorFrom: 2 } } },
+  { id: "allRear4k60", label: "4K60 on all rear", allVideo: { width: 3840, fps: 60 } },
+];
+
+const presetLenses = (preset) => [
+  ...(preset.lenses || []),
+  ...Object.keys(preset.lens || {}).filter((kind) => kind !== "wide"),
+];
+
+const hasOptions = (preset, kind, constraint = {}) =>
+  Object.entries(preset.lens?.[kind] || {}).every(([key, value]) => constraint[key] === value);
+
+// A lens's options all set by other presets that are on: what a preset that only requires the lens
+// may find there. A focal length the user picked is their own filter, and that preset stays off.
+function explainedByOtherPresets(preset, kind, filter) {
+  const constraint = filter.lens[kind] || {};
+  return Object.entries(prune(constraint)).every(([key, value]) =>
+    FILTER_PRESETS.some((other) => other !== preset && other.lens?.[kind]?.[key] === value && hasOptions(other, kind, constraint)),
+  );
+}
+
+export function isPresetActive(preset, filter) {
+  if (preset.allVideo) {
+    return filter.allVideo.width === preset.allVideo.width && filter.allVideo.fps === preset.allVideo.fps;
+  }
+  if (!presetLenses(preset).every((kind) => filter.lenses.includes(kind))) return false;
+  if (!Object.keys(preset.lens || {}).every((kind) => hasOptions(preset, kind, filter.lens[kind]))) return false;
+  return (preset.lenses || []).every((kind) => explainedByOtherPresets(preset, kind, filter));
+}
+
+// A preset bound that would turn a range around clears the user's opposite bound.
+function withPresetOption(constraint, key, value) {
+  const next = { ...constraint, [key]: value };
+  if (key === "focalMin" && next.focalMax != null && next.focalMax < value) delete next.focalMax;
+  if (key === "sensorFrom" && next.sensorTo != null && next.sensorTo > value) delete next.sensorTo;
+  return next;
+}
+
+function withoutLens(filter, kind) {
+  const lens = { ...filter.lens };
+  delete lens[kind];
+  return { ...filter, lens, lenses: filter.lenses.filter((item) => item !== kind) };
+}
+
+function presetOn(preset, filter) {
+  if (preset.allVideo) return { ...filter, allVideo: { ...preset.allVideo } };
+
+  const lens = { ...filter.lens };
+  for (const [kind, options] of Object.entries(preset.lens || {})) {
+    lens[kind] = Object.entries(options).reduce((constraint, [key, value]) => withPresetOption(constraint, key, value), lens[kind] || {});
+  }
+  const lenses = [...filter.lenses];
+  for (const kind of presetLenses(preset)) {
+    if (!lenses.includes(kind)) lenses.push(kind);
+  }
+  return { ...filter, lens, lenses: OPTIONAL_LENSES.filter((kind) => lenses.includes(kind)) };
+}
+
+// Takes away only what the preset set. A lens left with no options goes, unless another preset
+// that is on still wants it.
+function presetOff(preset, filter) {
+  if (preset.allVideo) return { ...filter, allVideo: {} };
+
+  let next = { ...filter, lens: { ...filter.lens } };
+  for (const [kind, options] of Object.entries(preset.lens || {})) {
+    const constraint = { ...next.lens[kind] };
+    for (const key of Object.keys(options)) delete constraint[key];
+    next.lens[kind] = constraint;
+  }
+
+  for (const kind of [...new Set(["wide", ...presetLenses(preset)])]) {
+    if (!isEmptyValue(next.lens[kind])) continue;
+    const wanted = FILTER_PRESETS.some((other) => other !== preset && presetLenses(other).includes(kind) && isPresetActive(other, filter));
+    if (kind === "wide") {
+      delete next.lens.wide;
+    } else if (!wanted) {
+      next = withoutLens(next, kind);
+    }
+  }
+  return next;
+}
+
+// Turns a preset on or off. A tap that can't turn it on (the lenses it would require already carry
+// the user's own options) changes nothing, instead of lighting up over the user's choice.
+export function togglePreset(preset, filter) {
+  if (isPresetActive(preset, filter)) return presetOff(preset, filter);
+  const next = presetOn(preset, filter);
+  return isPresetActive(preset, next) ? next : filter;
+}
+
 // Labels
 
 export const focalLabel = (value) => `${value} mm`;
@@ -379,7 +478,7 @@ function constraintSummary(c = {}) {
     c.ois?.length && STABILISATION_OPTIONS.filter((option) => c.ois.includes(option.value)).map((option) => option.label).join("/"),
     videoSummary(c.video),
     c.variable && "variable aperture",
-    c.zoom && "optical zoom",
+    c.zoom && "variable focal length",
   ].filter(Boolean).join(", ");
 }
 
@@ -417,7 +516,7 @@ export function filterChips(filter, brandNames) {
     }
   }
 
-  if (filter.anyZoom) add("anyZoom", "Optical zoom", (f) => ({ ...f, anyZoom: false }));
+  if (filter.anyZoom) add("anyZoom", "Variable focal length", (f) => ({ ...f, anyZoom: false }));
   if (filter.anyVariable) add("anyVariable", "Variable aperture", (f) => ({ ...f, anyVariable: false }));
   if (videoSummary(filter.anyVideo)) add("anyVideo", `Video: ${videoSummary(filter.anyVideo)}`, (f) => ({ ...f, anyVideo: {} }));
   if (videoSummary(filter.allVideo)) add("allVideo", `Every rear lens: ${videoSummary(filter.allVideo)}`, (f) => ({ ...f, allVideo: {} }));

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { getBrands } from "../../api/brands";
-import { getCatalogueFacets, peekCatalogueSearch, searchCatalogue } from "../../api/smartphones";
+import { getCatalogueFacets, peekCatalogueSearch, prefetchSmartphone, searchCatalogue } from "../../api/smartphones";
 import Icon from "../../components/Icon/Icon";
-import { PhoneCard, PhoneGridSkeleton } from "../../components/PhoneCard/PhoneCard";
+import { CompareButton, PhoneCard, PhoneGridSkeleton, PhoneImage } from "../../components/PhoneCard/PhoneCard";
+import { SegmentedSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
 import {
   EMPTY_FILTER,
+  FILTER_PRESETS,
   LENS_LABELS,
   OPTIONAL_LENSES,
   SORT_OPTIONS,
@@ -17,10 +19,12 @@ import {
   everyLensVideoValues,
   filterChips,
   focalLabel,
+  isPresetActive,
   lensValues,
   resolutionLabel,
   searchBody,
   sensorLabel,
+  togglePreset,
   videoWidthLabel,
   withMax,
   withMin,
@@ -28,7 +32,7 @@ import {
   withSensorTo,
   withVideoWidth,
 } from "../../utils/catalogueFilter";
-import { formatViews } from "../../utils/format";
+import { formatReleaseDate, formatViews } from "../../utils/format";
 import "./PhoneBrowse.css";
 
 const PAGE_SIZE = 24;
@@ -39,6 +43,86 @@ const RELEASE_YEARS = Array.from(
   { length: new Date().getFullYear() - FIRST_RELEASE_YEAR + 2 },
   (_, index) => String(new Date().getFullYear() + 1 - index),
 );
+
+// Grid of cards or list of rows; a preference of this browser, so not part of the URL.
+const VIEW_STORAGE_KEY = "catalogueView";
+const VIEWS = ["grid", "list"];
+const VIEW_LABELS = { grid: "Grid", list: "List" };
+
+function readView() {
+  try {
+    return localStorage.getItem(VIEW_STORAGE_KEY) === "list" ? "list" : "grid";
+  } catch {
+    return "grid";
+  }
+}
+
+function storeView(view) {
+  try {
+    if (view === "grid") {
+      localStorage.removeItem(VIEW_STORAGE_KEY);
+    } else {
+      localStorage.setItem(VIEW_STORAGE_KEY, view);
+    }
+  } catch {
+    // private mode: the choice lasts until the page is reloaded
+  }
+}
+
+// One phone in the list view: what the card shows, on one line, with the full release date.
+function PhoneListRow({ phone }) {
+  return (
+    <div className="catalog-row">
+      <Link
+        to={`/phone/${phone.id}`}
+        state={{ preview: phone }}
+        className="catalog-row-link"
+        onMouseEnter={() => prefetchSmartphone(phone.id)}
+        onFocus={() => prefetchSmartphone(phone.id)}
+      >
+        <span className="catalog-row-thumb">
+          <PhoneImage phone={phone} />
+        </span>
+
+        <span className="catalog-row-name">
+          {phone.brandName && <span className="phone-brand">{phone.brandName}</span>}
+          <span className="catalog-row-model">
+            {phone.modelName}
+            {phone.verified === false && <span className="catalog-row-tag">Unverified</span>}
+          </span>
+        </span>
+
+        <span className="catalog-row-meta">
+          {phone.releaseDate && (
+            <time className="catalog-row-date" dateTime={phone.releaseDate}>{formatReleaseDate(phone.releaseDate)}</time>
+          )}
+          <span className="catalog-row-views">{formatViews(phone.viewCount)}</span>
+        </span>
+      </Link>
+      <CompareButton phone={phone} />
+    </div>
+  );
+}
+
+function PhoneListSkeleton({ count = 8 }) {
+  return (
+    <ul className="catalog-list" aria-hidden="true">
+      {Array.from({ length: count }, (_, index) => (
+        <li key={index}>
+          <div className="catalog-row">
+            <div className="catalog-row-link">
+              <span className="catalog-row-thumb" />
+              <span className="catalog-row-name">
+                <span className="skeleton skeleton-line-short" />
+                <span className="skeleton skeleton-line" />
+              </span>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function toNumber(text) {
   return text === "" ? null : Number(text);
@@ -186,7 +270,7 @@ function LensOptions({ lens, value, values, onChange }) {
         <Toggle label="Variable aperture" checked={Boolean(value.variable)} onChange={(variable) => onChange({ ...value, variable })} />
       )}
       {lens === "tele" && (
-        <Toggle label="Optical zoom" checked={Boolean(value.zoom)} onChange={(zoom) => onChange({ ...value, zoom })} />
+        <Toggle label="Variable focal length" checked={Boolean(value.zoom)} onChange={(zoom) => onChange({ ...value, zoom })} />
       )}
     </>
   );
@@ -275,6 +359,14 @@ function FilterPanel({ initial, query, sort, brands, onSort, onApply }) {
     }
   }
 
+  function applyPreset(preset) {
+    const next = togglePreset(preset, draft);
+    // A lens the preset just required with options opens in Lens options, as a lens chip does.
+    const added = next.lenses.find((item) => !draft.lenses.includes(item) && next.lens[item]);
+    setDraft(next);
+    if (added) setSelectedLens(added);
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
     onApply(draft);
@@ -303,6 +395,17 @@ function FilterPanel({ initial, query, sort, brands, onSort, onApply }) {
           </select>
         </Row>
         <Toggle label="Verified only" checked={verifiedOnly} onChange={(checked) => patch({ allPhones: !checked })} />
+      </div>
+
+      <div className="fp-section">
+        <h3 className="fp-section-title">Quick presets</h3>
+        <div className="fp-capsules">
+          {FILTER_PRESETS.map((preset) => (
+            <Capsule key={preset.id} selected={isPresetActive(preset, draft)} onClick={() => applyPreset(preset)}>
+              {preset.label}
+            </Capsule>
+          ))}
+        </div>
       </div>
 
       {brands.length > 0 && (
@@ -356,7 +459,7 @@ function FilterPanel({ initial, query, sort, brands, onSort, onApply }) {
       </div>
 
       <Collapsible title="Any rear lens" active={draft.anyZoom || draft.anyVariable || draft.anyVideo.width != null || draft.anyVideo.fps != null}>
-        <Toggle label="Optical zoom" checked={draft.anyZoom} onChange={(anyZoom) => patch({ anyZoom })} />
+        <Toggle label="Variable focal length" checked={draft.anyZoom} onChange={(anyZoom) => patch({ anyZoom })} />
         <Toggle label="Variable aperture" checked={draft.anyVariable} onChange={(anyVariable) => patch({ anyVariable })} />
         <VideoRow value={draft.anyVideo} values={anyLensVideoValues(currentFacets)} onChange={(anyVideo) => patch({ anyVideo })} />
       </Collapsible>
@@ -435,6 +538,12 @@ function PhoneBrowse() {
 
   const [brands, setBrands] = useState([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [view, setView] = useState(readView);
+
+  function changeView(next) {
+    setView(next);
+    storeView(next);
+  }
 
   const pageParam = searchParams.get("page");
   const requestedPage = parsePage(pageParam);
@@ -545,12 +654,26 @@ function PhoneBrowse() {
       <div className="page-inner">
         <header className="page-header">
           <h1 className="page-title">Catalogue</h1>
-          {result && (
-            <span className="page-subtitle">
-              {total.toLocaleString("en-US")} {total === 1 ? "phone" : "phones"}
-              {query && <> matching “{query}”</>}
-            </span>
-          )}
+          <div className="catalog-header-meta">
+            {result && (
+              <span className="page-subtitle">
+                {total.toLocaleString("en-US")} {total === 1 ? "phone" : "phones"}
+                {query && <> matching “{query}”</>}
+              </span>
+            )}
+            <SegmentedSwitch
+              label="Show phones as"
+              options={VIEWS}
+              value={view}
+              onChange={changeView}
+              renderOption={(option) => (
+                <>
+                  <Icon name={option} />
+                  {VIEW_LABELS[option]}
+                </>
+              )}
+            />
+          </div>
         </header>
 
         <SearchBar key={query} initialQuery={query} onSearch={(value) => updateParams({ q: value })} />
@@ -604,7 +727,9 @@ function PhoneBrowse() {
               </ul>
             )}
 
-            {updating && !result && !error && <PhoneGridSkeleton count={6} className="phone-grid phone-grid-3" />}
+            {updating && !result && !error && (
+              view === "list" ? <PhoneListSkeleton /> : <PhoneGridSkeleton count={6} className="phone-grid phone-grid-3" />
+            )}
 
             {error && !updating && <p className="page-status page-status-error">{error}</p>}
 
@@ -612,7 +737,17 @@ function PhoneBrowse() {
               <p className="page-status">No phones match these criteria.</p>
             )}
 
-            {phones.length > 0 && (
+            {phones.length > 0 && view === "list" && (
+              <ul className={`catalog-list ${updating ? "is-updating" : ""}`}>
+                {phones.map((phone) => (
+                  <li key={phone.id}>
+                    <PhoneListRow phone={phone} />
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {phones.length > 0 && view === "grid" && (
               <ul className={`phone-grid phone-grid-3 ${updating ? "is-updating" : ""}`}>
                 {phones.map((phone) => (
                   <li key={phone.id}>

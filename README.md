@@ -63,8 +63,8 @@ brand-assets.
 
 ## Deployment
 
-Every push to `main`, and once a day, builds the app and publishes it to GitHub Pages
-(`.github/workflows/deploy.yml`).
+There is no automatic deployment: pushing to `main` doesn't publish anything. A release is
+`npm run build` with `VITE_API_URL=https://mobilelens.duckdns.org`, then `npm run prerender`; publish `dist/`.
 
 ## SEO and security
 

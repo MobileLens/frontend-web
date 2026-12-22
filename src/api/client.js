@@ -1,7 +1,7 @@
 import { clearCache } from "./cache";
 import { getToken, removeToken } from "../utils/auth";
 
-// Empty in dev (Vite proxies /api); set at build time when the app is hosted elsewhere.
+// Empty in dev (Vite proxies /api); builds get the API's address from vite.config.js.
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 // keepCache: a POST that changes nothing shown in the app (a search, a counted view).

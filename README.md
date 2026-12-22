@@ -25,7 +25,7 @@ spec rules, Node's built-in test runner, no extra packages).
 | Variable | Used by | Purpose |
 | --- | --- | --- |
 | `API_TARGET` | dev server | Backend the `/api` and `/media` proxy points to |
-| `VITE_API_URL` | build | Backend origin when the app is hosted elsewhere (empty = same origin) |
+| `VITE_API_URL` | build | Backend origin (default `https://api.mobilens.tech`; empty = same origin) |
 | `BASE_PATH` | build | Path the app is served from, `/` on the custom domain, `/<repo>/` on a plain GitHub Pages URL |
 
 ## Features
@@ -63,8 +63,11 @@ brand-assets.
 
 ## Deployment
 
-There is no automatic deployment: pushing to `main` doesn't publish anything. A release is
-`npm run build` with `VITE_API_URL=https://api.mobilens.tech`, then `npm run prerender`; publish `dist/`.
+Cloudflare builds every push (Worker `frontend-web`, settings in `wrangler.jsonc`). **A push to `main` publishes
+the site right away**; other branches set up there get a preview address. Previews can't load data, because the
+API accepts requests only from `https://mobilens.tech`.
+
+Cloudflare runs only `npm run build`, without `npm run prerender` (see below).
 
 ## SEO and security
 

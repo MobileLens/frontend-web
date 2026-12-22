@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 // Backend the dev server proxies to; e.g. API_TARGET=http://localhost:3000 for a local one.
-const API_TARGET = process.env.API_TARGET || "https://mobilens.duckdns.org";
+const API_TARGET = process.env.API_TARGET || "https://api.mobilens.tech";
 
 // GitHub Pages can't send headers, so the built page carries its Content-Security-Policy in a meta
 // tag: only our own scripts run, and the app only talks to the API. (Not in dev: Vite's hot reload

@@ -1,7 +1,7 @@
 # Mobilens – web frontend
 
 React + Vite client for Mobilens, a catalogue of smartphone cameras: specs, sample photos,
-comparisons and reviews. Live at <https://mobilens.me/>.
+comparisons and reviews. Live at <https://mobilens.tech/>.
 
 ## Running locally
 
@@ -64,7 +64,7 @@ brand-assets.
 ## Deployment
 
 There is no automatic deployment: pushing to `main` doesn't publish anything. A release is
-`npm run build` with `VITE_API_URL=https://mobilens.duckdns.org`, then `npm run prerender`; publish `dist/`.
+`npm run build` with `VITE_API_URL=https://api.mobilens.tech`, then `npm run prerender`; publish `dist/`.
 
 ## SEO and security
 

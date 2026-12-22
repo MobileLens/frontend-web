@@ -1,7 +1,7 @@
 {
   "name": "MobileLens",
   "short_name": "MobileLens",
-  "description": "Phone camera specs comparison",
+  "description": "Smartphone camera specs and comparison",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#0A0A0A",

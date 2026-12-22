@@ -63,5 +63,14 @@ brand-assets.
 
 ## Deployment
 
-Every push to `main` builds the app and publishes it to GitHub Pages
+Every push to `main`, and once a day, builds the app and publishes it to GitHub Pages
 (`.github/workflows/deploy.yml`).
+
+## SEO and security
+
+- Titles, descriptions and structured data are defined in `src/seo/meta.js`.
+- After the build, `npm run prerender` (needs `dist/` and the public API) writes an HTML file per public
+  page, phone and published review, plus `sitemap.xml`, so those addresses answer 200 instead of the
+  404 fallback. It fails if the API can't be reached, which keeps the previous deployment live.
+- The build adds a Content-Security-Policy to the page (`vite.config.js`). A new external script, font or
+  API host has to be allowed there.

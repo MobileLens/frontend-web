@@ -17,6 +17,8 @@ import PhotoViewer from "../../components/PhotoViewer/PhotoViewer";
 import { openInViewer } from "../../components/PhotoViewer/openInViewer";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
+import { notFoundMeta, reviewMeta } from "../../seo/meta";
+import { useDocumentMeta } from "../../seo/useDocumentMeta";
 import { formatDateTime } from "../../utils/format";
 import { splitCaptions } from "../../utils/reviewCaptions";
 import { canPublishReviews } from "../ReviewEditor/reviewDraft";
@@ -222,6 +224,10 @@ function Review() {
       setModerationError(errorText(err, "Could not delete the comment."));
     }
   }
+
+  useDocumentMeta(
+    error === "Review not found." ? notFoundMeta(`/review/${reviewId}`, "Review not found") : review && reviewMeta(review),
+  );
 
   if (loading) {
     return <PageSkeleton />;

@@ -6,6 +6,8 @@ import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { getSmartphoneById } from "../../api/smartphones";
 import { getReviewsBySmartphoneId } from "../../api/reviews";
 import { useAuth } from "../../context/useAuth";
+import { phoneReviewsMeta } from "../../seo/meta";
+import { useDocumentMeta } from "../../seo/useDocumentMeta";
 import { formatDate } from "../../utils/format";
 import { withoutCaptions } from "../../utils/reviewCaptions";
 import "../../styles/reviews.css";
@@ -60,6 +62,8 @@ function ReviewThread() {
       ignore = true;
     };
   }, [phoneId, filter]);
+
+  useDocumentMeta(phone && phoneReviewsMeta(phone));
 
   // The first load shows a skeleton; a filter change keeps the page and dims the list.
   if (!phone && !error) {

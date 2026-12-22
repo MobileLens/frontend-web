@@ -7,6 +7,7 @@ import Footer from "./components/Footer/Footer";
 import Navbar from "./components/Navbar/Navbar";
 import { PageSkeleton } from "./components/PhoneCard/PhoneCard";
 import ScrollToTop from "./components/ScrollToTop/ScrollToTop";
+import RouteMeta from "./seo/RouteMeta";
 
 import Home from "./pages/Home/Home";
 import PhoneBrowse from "./pages/PhoneBrowse/PhoneBrowse";
@@ -78,6 +79,7 @@ function Layout() {
   return (
     <>
       <ScrollToTop />
+      <RouteMeta />
       <Navbar />
 
       <RouteErrorBoundary>

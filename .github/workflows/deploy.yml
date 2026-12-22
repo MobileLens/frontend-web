@@ -4,11 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Daily, so phones and reviews added since the last push get their own page and sitemap entry.
+  schedule:
+    - cron: "17 3 * * *"
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -34,8 +35,11 @@ jobs:
           BASE_PATH: /
           VITE_API_URL: https://mobilelens.duckdns.org
 
-      # SPA fallback: GitHub Pages serves 404.html for unknown paths, so deep links load the app
-      - run: cp dist/index.html dist/404.html
+      # A page per phone and review, sitemap.xml, and the 404.html fallback that loads the app elsewhere
+      - name: Prerender
+        run: npm run prerender
+        env:
+          VITE_API_URL: https://mobilelens.duckdns.org
 
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -44,6 +48,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

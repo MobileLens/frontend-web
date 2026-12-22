@@ -18,6 +18,8 @@ import { PhoneImage } from "../../components/PhoneCard/PhoneCard";
 import PhotoViewer from "../../components/PhotoViewer/PhotoViewer";
 import { openInViewer } from "../../components/PhotoViewer/openInViewer";
 import { useAuth } from "../../context/useAuth";
+import { notFoundMeta, phoneMeta } from "../../seo/meta";
+import { useDocumentMeta } from "../../seo/useDocumentMeta";
 import { recordRecentPhone } from "../../utils/recentPhones";
 import { shotCameras } from "../../utils/shotDetails";
 import { formatEquivalentFocal, sortCameras } from "../../utils/camera";
@@ -320,6 +322,11 @@ function PhoneDetails({ phoneId }) {
   }, [phone, phoneId]);
 
   const shown = phone || preview;
+
+  // A missing phone is kept out of search results; a failed request isn't, the phone may well exist.
+  useDocumentMeta(
+    error === "Phone not found." ? notFoundMeta(`/phone/${phoneId}`, error.slice(0, -1)) : phone && phoneMeta(phone),
+  );
 
   function handleAddToCompare() {
     const result = addPhoneToCompare({

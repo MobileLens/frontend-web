@@ -1,0 +1,16 @@
+{
+  // Read by Cloudflare's builds: `wrangler deploy` on main, `wrangler preview` on other branches.
+  // The mobilens.tech domain is set in the dashboard.
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "frontend-web",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    // the app shows its own "not found" page
+    "not_found_handling": "single-page-application"
+  },
+  "previews": {}
+}

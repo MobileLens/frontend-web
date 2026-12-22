@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mobilens.me/sitemap.xml
+Sitemap: https://mobilens.tech/sitemap.xml

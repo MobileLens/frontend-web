@@ -7,7 +7,7 @@ import path from "node:path";
 import process from "node:process";
 import { phoneMeta, reviewMeta, routeMeta, SITE_URL, STATIC_PATHS } from "../src/seo/meta.js";
 
-const API_URL = process.env.VITE_API_URL || "https://mobilelens.duckdns.org";
+const API_URL = process.env.VITE_API_URL || "https://mobilens.duckdns.org";
 const DIST = path.resolve(import.meta.dirname, "../dist");
 const ATTEMPTS = 3;
 

@@ -1,4 +1,4 @@
-import logoInverse from "../../assets/brand/mobilelens-logo-horizontal-inverse.svg";
+import logoInverse from "../../assets/brand/mobilens-logo-horizontal-inverse.svg";
 import Icon from "../Icon/Icon";
 import "./AuthLayout.css";
 
@@ -18,7 +18,7 @@ export default function AuthLayout({ title, subtitle, children }) {
         <div className="auth-brand-mark">
           <img className="auth-lens" src={logoInverse} alt="" width="232" height="232" />
         </div>
-        <img className="auth-wordmark" src={logoInverse} alt="MobileLens" width="912" height="232" />
+        <img className="auth-wordmark" src={logoInverse} alt="Mobilens" width="736" height="232" />
         <p className="auth-tagline">Every phone camera, measured and compared.</p>
         <ul className="auth-perks">
           {PERKS.map((perk) => (

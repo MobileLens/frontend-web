@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getBrands } from "../../api/brands";
 import { getCatalogueFacets, searchCatalogue } from "../../api/smartphones";
-import logo from "../../assets/brand/mobilelens-logo-horizontal.svg";
-import logoInverse from "../../assets/brand/mobilelens-logo-horizontal-inverse.svg";
+import logo from "../../assets/brand/mobilens-logo-horizontal.svg";
+import logoInverse from "../../assets/brand/mobilens-logo-horizontal-inverse.svg";
 import { browseUrl } from "../../utils/catalogueFilter";
 import Icon from "../Icon/Icon";
 import ThemeSwitch from "../ThemeSwitch/ThemeSwitch";
@@ -55,8 +55,8 @@ function Footer() {
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div className="site-footer-about">
-          <img className="logo-on-light" src={logo} alt="MobileLens" width="138" height="28" />
-          <img className="logo-on-dark" src={logoInverse} alt="MobileLens" width="138" height="28" />
+          <img className="logo-on-light" src={logo} alt="Mobilens" width="117" height="28" />
+          <img className="logo-on-dark" src={logoInverse} alt="Mobilens" width="117" height="28" />
           <p>A catalogue of smartphone cameras: specs, sample photos, comparisons and reviews.</p>
 
           {stats.length > 0 && (
@@ -95,7 +95,7 @@ function Footer() {
       </div>
 
       <div className="site-footer-bottom">
-        <span>© {new Date().getFullYear()} MobileLens</span>
+        <span>© {new Date().getFullYear()} Mobilens</span>
         <div className="site-footer-settings">
           <ThemeSwitch />
           <UiScaleSwitch />

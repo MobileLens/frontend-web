@@ -306,7 +306,7 @@ function DataSection() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "mobilelens-my-data.json";
+      link.download = "mobilens-my-data.json";
       link.click();
       // Revoked a moment later: Safari and Firefox start the download after click() returns,
       // and cancel it if the URL is already gone.

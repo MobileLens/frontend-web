@@ -1,6 +1,6 @@
 {
-  "name": "MobileLens",
-  "short_name": "MobileLens",
+  "name": "Mobilens",
+  "short_name": "Mobilens",
   "description": "Smartphone camera specs and comparison",
   "start_url": ".",
   "display": "standalone",

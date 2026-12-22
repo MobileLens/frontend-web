@@ -3,8 +3,8 @@ import { logoutUser } from "../../api/auth";
 import { useAuth } from "../../context/useAuth";
 import { isLoggedIn } from "../../utils/auth";
 import { useCompareList } from "../../utils/useCompareList";
-import logo from "../../assets/brand/mobilelens-logo-horizontal.svg";
-import logoInverse from "../../assets/brand/mobilelens-logo-horizontal-inverse.svg";
+import logo from "../../assets/brand/mobilens-logo-horizontal.svg";
+import logoInverse from "../../assets/brand/mobilens-logo-horizontal-inverse.svg";
 import Icon from "../Icon/Icon";
 import "./Navbar.css";
 
@@ -29,9 +29,9 @@ function Navbar() {
 
   return (
     <nav className="navbar">
-      <Link to="/" className="navbar-brand" aria-label="MobileLens home">
-        <img className="logo-on-light" src={logo} alt="" width="138" height="28" />
-        <img className="logo-on-dark" src={logoInverse} alt="" width="138" height="28" />
+      <Link to="/" className="navbar-brand" aria-label="Mobilens home">
+        <img className="logo-on-light" src={logo} alt="" width="117" height="28" />
+        <img className="logo-on-dark" src={logoInverse} alt="" width="117" height="28" />
       </Link>
 
       <div className="navbar-links">

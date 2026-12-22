@@ -1,5 +1,5 @@
 // photoResolutionsMp: the photo sizes the stock camera app offers, largest first; [] = unknown.
-// The same rules as the backend (lib/cameraSpec.ts) and the mobile apps (MOBILELENS_API_FOR_FRONTEND.md,
+// The same rules as the backend (lib/cameraSpec.ts) and the mobile apps (MOBILENS_API_FOR_FRONTEND.md,
 // section 17). No imports, so `node --test` can run the tests without a bundler.
 
 export const PHOTO_SIZE_MIN = 0.1;

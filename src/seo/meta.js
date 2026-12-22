@@ -4,8 +4,8 @@ import { formatAperture, formatMegapixels, sortCameras } from "../utils/camera.j
 import { CAMERA_TYPE_LABELS } from "../utils/format.js";
 import { splitCaptions } from "../utils/reviewCaptions.js";
 
-export const SITE_URL = "https://mobilelens.me";
-export const SITE_NAME = "MobileLens";
+export const SITE_URL = "https://mobilens.me";
+export const SITE_NAME = "Mobilens";
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 const DESCRIPTION_MAX = 160;
 
@@ -27,7 +27,7 @@ function shorten(text, max = DESCRIPTION_MAX) {
 // Pages whose text doesn't depend on data. `noindex` ones are personal or useless as search results.
 const STATIC_PAGES = {
   "/": {
-    title: "MobileLens – smartphone camera specs and comparison",
+    title: "Mobilens – smartphone camera specs and comparison",
     jsonLd: { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: `${SITE_URL}/` },
   },
   "/browse": {

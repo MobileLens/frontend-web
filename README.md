@@ -1,7 +1,7 @@
-# MobileLens – web frontend
+# Mobilens – web frontend
 
-React + Vite client for MobileLens, a catalogue of smartphone cameras: specs, sample photos,
-comparisons and reviews. Live at <https://mobilelens.me/>.
+React + Vite client for Mobilens, a catalogue of smartphone cameras: specs, sample photos,
+comparisons and reviews. Live at <https://mobilens.me/>.
 
 ## Running locally
 
@@ -11,7 +11,7 @@ npm run dev
 ```
 
 The dev server proxies `/api` and `/media` to the production backend. To use a local
-[backend-api](https://github.com/MobileLens/backend-api) instead:
+[backend-api](https://github.com/Mobilens/backend-api) instead:
 
 ```sh
 API_TARGET=http://localhost:3000 npm run dev
@@ -56,7 +56,7 @@ spec rules, Node's built-in test runner, no extra packages).
 ## Styling and branding
 
 Colours live in `src/styles/theme.css` (light and dark), taken from the
-[brand-assets](https://github.com/MobileLens/brand-assets) palette: black and white, with red only
+[brand-assets](https://github.com/Mobilens/brand-assets) palette: black and white, with red only
 for errors and destructive actions. Shared buttons, inputs and cards are in `src/styles/shared.css`.
 The logo (`src/assets/brand/`), favicons, app icons and web manifest (`public/`) are copied from
 brand-assets.
@@ -64,7 +64,7 @@ brand-assets.
 ## Deployment
 
 There is no automatic deployment: pushing to `main` doesn't publish anything. A release is
-`npm run build` with `VITE_API_URL=https://mobilelens.duckdns.org`, then `npm run prerender`; publish `dist/`.
+`npm run build` with `VITE_API_URL=https://mobilens.duckdns.org`, then `npm run prerender`; publish `dist/`.
 
 ## SEO and security
 

@@ -67,9 +67,9 @@
 .auth-wordmark {
   position: relative;
   display: block;
-  width: min(calc(2.6rem * 912 / 232), 100%);
+  width: min(calc(2.6rem * 736 / 232), 100%);
   height: auto;
-  aspect-ratio: 912 / 232;
+  aspect-ratio: 736 / 232;
   margin-left: -0.35rem;
   object-fit: cover;
   object-position: 100% 50%;
@@ -180,7 +180,7 @@
   }
 
   .auth-wordmark {
-    width: min(calc(1.9rem * 912 / 232), 100%);
+    width: min(calc(1.9rem * 736 / 232), 100%);
     margin-left: -0.25rem;
   }
 

@@ -75,7 +75,7 @@ function Login() {
   }
 
   return (
-    <AuthLayout title="Log in" subtitle="Welcome back to MobileLens.">
+    <AuthLayout title="Log in" subtitle="Welcome back to Mobilens.">
       <div className="auth-card">
         {verified && <p role="status" className="auth-notice">E-mail address confirmed. You can log in now.</p>}
         {linkError && <p role="alert" className="auth-error auth-link-error">This link has expired or is not valid. Log in to get a new one.</p>}

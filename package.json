@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:staging": "vite build --mode staging",
+    "deploy:staging": "npm run build:staging && node scripts/deploy-staging.js",
     "prerender": "node scripts/prerender.js",
     "lint": "eslint .",
     "test": "node --test \"src/**/*.test.js\"",

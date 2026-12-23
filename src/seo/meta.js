@@ -1,5 +1,6 @@
 // Titles, descriptions and structured data for every page. Used by the app (useDocumentMeta.js) and by
 // scripts/prerender.js, which writes them into static HTML, so it stays free of React and the DOM.
+import { LEGAL_DRAFT } from "../legal/legalDocument.js";
 import { formatAperture, formatMegapixels, sortCameras } from "../utils/camera.js";
 import { CAMERA_TYPE_LABELS } from "../utils/format.js";
 import { splitCaptions } from "../utils/reviewCaptions.js";
@@ -37,6 +38,16 @@ const STATIC_PAGES = {
   "/compare": {
     title: titled("Compare phone cameras"),
     description: "Compare the cameras of 2–4 smartphones side by side: sensors, apertures, focal lengths, video modes and sample photos.",
+  },
+  "/terms": {
+    title: titled("Terms of Service"),
+    description: "The rules of using Mobilens: accounts, reviews and photos, moderation, and use of the data and the API.",
+    noindex: LEGAL_DRAFT,
+  },
+  "/privacy": {
+    title: titled("Privacy Policy"),
+    description: "What data Mobilens collects, why, how long it is kept, and how to delete your account.",
+    noindex: LEGAL_DRAFT,
   },
   "/search": { title: titled("Search"), noindex: true },
   "/login": { title: titled("Log in"), noindex: true },

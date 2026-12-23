@@ -40,6 +40,9 @@ spec rules, Node's built-in test runner, no extra packages).
 - **Reviews** (`/phone/:id/reviews`, `/review/:id`): likes and comments.
 - **Account** (`/account`): username, e-mail, password, reviewer invitation, data export, deletion.
   Password reset at `/forgot-password` and `/reset-password`.
+- **Terms and privacy policy** (`/terms`, `/privacy`, opened by the mobile apps too): English and Polish, by the
+  browser's language or `?lang=`. The texts are the Markdown files in `src/legal/`. While one has a
+  [placeholder] or a draft note, `LEGAL_DRAFT` has to be true, which hides both from search engines (tests check this).
 - **Theme**: auto, light or dark, stored in the browser.
 - **Admin panel** (`/admin_panel`, moderators and admins):
   - Overview: queues waiting for a moderator (reviews, cameras, gallery photos, phones), statistics,

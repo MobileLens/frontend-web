@@ -34,6 +34,7 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword/ResetPassword"));
 // The Markdown renderer and the admin panel are large and only some visitors need them.
 const Review = lazy(() => import("./pages/Review/Review"));
 const ReviewEditor = lazy(() => import("./pages/ReviewEditor/ReviewEditor"));
+const Legal = lazy(() => import("./pages/Legal/Legal"));
 const MyReviews = lazy(() => import("./pages/MyReviews/MyReviews"));
 const AdminPanel = lazy(() => import("./pages/AdminPanel/AdminPanel"));
 
@@ -115,6 +116,8 @@ const router = createBrowserRouter(
         { path: "/compare", element: <PhoneComparison /> },
         { path: "/favorites", element: <Favorites /> },
         { path: "/account", element: <Account /> },
+        { path: "/terms", element: <Legal kind="terms" /> },
+        { path: "/privacy", element: <Legal kind="privacy" /> },
         { path: "/admin_panel", element: <AdminPanel /> },
         { path: "*", element: <NotFound /> },
       ],

@@ -96,6 +96,10 @@ function Footer() {
 
       <div className="site-footer-bottom">
         <span>© {new Date().getFullYear()} Mobilens</span>
+        <nav className="site-footer-legal" aria-label="Legal">
+          <Link to="/terms">Terms of Service</Link>
+          <Link to="/privacy">Privacy Policy</Link>
+        </nav>
         <div className="site-footer-settings">
           <ThemeSwitch />
           <UiScaleSwitch />

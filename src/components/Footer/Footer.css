@@ -91,6 +91,12 @@
   border-top: 1px solid var(--border-color);
 }
 
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
 .site-footer-settings {
   display: flex;
   flex-wrap: wrap;

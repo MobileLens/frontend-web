@@ -1,4 +1,4 @@
-import { exactSensorSize, formatDenominatorOf, photoSensorPixels, rawAspectRatio, sensorDiagonalMm, sensorDimensionsMm } from "./cameraCharts.js";
+import { exactSensorSize, formatDenominatorOf, photoSensorPixels, rawAspectRatio, sensorDiagonalMm } from "./cameraCharts.js";
 import { CAMERA_TYPE_LABELS, equivalentFocal } from "./format.js";
 import { binnedPixelPitch, formatMp } from "./photoResolutions.js";
 
@@ -47,11 +47,17 @@ export function formatFocalLength(camera) {
   return `${range(camera.focalLengthMm, camera.opticalZoom ? camera.focalLengthMaxMm : null, upToTwoDecimals)} mm`;
 }
 
-// "24 mm" or "70–200 mm" for zoom lenses, full-frame equivalent.
+// An equivalent worked out from an estimated crop factor is an estimate too, marked "≈" as in the
+// Android app.
+function asEquivalentOf(camera, text) {
+  return camera.cropFactorSource === "estimated" ? `≈${text}` : text;
+}
+
+// "24 mm" or "70–200 mm" for zoom lenses, full-frame equivalent; "≈24 mm" when estimated.
 export function formatEquivalentFocal(camera) {
   if (!equivalentFocal(camera)) return "—";
   const longest = camera.opticalZoom && camera.focalLengthMaxMm ? camera.focalLengthMaxMm * camera.cropFactor : null;
-  return `${range(camera.focalLengthMm * camera.cropFactor, longest, (value) => value.toFixed(0))} mm`;
+  return asEquivalentOf(camera, `${range(camera.focalLengthMm * camera.cropFactor, longest, (value) => value.toFixed(0))} mm`);
 }
 
 // The f-number times the crop factor: unlike the actual f-number, it says which camera gathers more light.
@@ -63,7 +69,7 @@ export function formatEquivalentAperture(camera) {
   const widest = equivalentAperture(camera);
   if (!widest) return "—";
   const narrowest = camera.variableAperture && camera.apertureNarrow ? camera.apertureNarrow * camera.cropFactor : null;
-  return `f/${range(widest, narrowest, (value) => value.toFixed(1))}`;
+  return asEquivalentOf(camera, `f/${range(widest, narrowest, (value) => value.toFixed(1))}`);
 }
 
 export function formatPixelPitch(camera) {
@@ -97,15 +103,11 @@ export function formatSensorPixels(camera) {
   return pixels ? `${pixels.width} × ${pixels.height} px` : null;
 }
 
-// "9.8 × 7.3 mm" when the exact size is given, else "≈5.65 × 4.23 mm": the size the sensor chart draws
-// (cameraCharts.js sensorDimensionsMm), from the
-// pixel pitch, else the crop factor, else the stored format.
+// The sensor's exact size, "9.8 × 7.3 mm"; null when it isn't known. As in the Android app, a size
+// worked out from the pixel pitch, crop factor or format is left to the sensor chart.
 export function formatSensorDimensions(camera) {
   const exact = exactSensorSize(camera);
-  if (exact) return `${upToTwoDecimals(exact.width)} × ${upToTwoDecimals(exact.height)} mm`;
-
-  const size = sensorDimensionsMm(camera);
-  return size ? `≈${size.width.toFixed(2)} × ${size.height.toFixed(2)} mm` : null;
+  return exact ? `${upToTwoDecimals(exact.width)} × ${upToTwoDecimals(exact.height)} mm` : null;
 }
 
 // The stored format as it is (1/1.28", 1"), otherwise an estimate marked with "≈": the backend's

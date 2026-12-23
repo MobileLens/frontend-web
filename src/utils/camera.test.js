@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { cameraSlots, comparisonSlots, formatAspectRatio, formatSensorDimensions, formatSensorSize, sortCameras, videoSummary } from "./camera.js";
+import { cameraSlots, comparisonSlots, formatAspectRatio, formatEquivalentAperture, formatEquivalentFocal, formatSensorDimensions, formatSensorSize, sortCameras, videoSummary } from "./camera.js";
 import { hasKnownSensorSize, sensorDimensionsMm } from "./cameraCharts.js";
 
 describe("videoSummary", () => {
@@ -51,19 +51,18 @@ describe("comparisonSlots", () => {
   });
 });
 
-describe("sensor size: caption and chart agree", () => {
-  test("a crop factor without an aspect ratio gives both a size", () => {
+describe("sensor size", () => {
+  test("a crop factor without an aspect ratio sizes the chart, with no dimensions line", () => {
     const camera = { pixelPitchUm: 1, resolutionMp: 50, cropFactor: 4.5 };
-    const size = sensorDimensionsMm(camera);
-    assert.equal(formatSensorDimensions(camera), `≈${size.width.toFixed(2)} × ${size.height.toFixed(2)} mm`);
-    assert.equal(formatSensorDimensions(camera), "≈7.69 × 5.77 mm");
+    assert.ok(sensorDimensionsMm(camera));
+    assert.equal(formatSensorDimensions(camera), null);
     assert.match(formatSensorSize(camera), /^≈1\//);
     assert.equal(hasKnownSensorSize(camera), true);
   });
 
   test("pixels × pitch", () => {
     const camera = { pixelPitchUm: 1, resolutionMp: 48, photoWidthPx: 8000, photoHeightPx: 6000 };
-    assert.equal(formatSensorDimensions(camera), "≈8.00 × 6.00 mm");
+    assert.equal(formatSensorDimensions(camera), null);
     assert.equal(formatSensorSize(camera), '≈1/1.6"');
   });
 
@@ -84,5 +83,27 @@ describe("sensor size: caption and chart agree", () => {
     assert.equal(formatSensorDimensions({}), null);
     assert.equal(formatSensorSize({}), "—");
     assert.equal(hasKnownSensorSize({}), false);
+  });
+});
+
+describe("estimated equivalents are marked", () => {
+  const camera = { focalLengthMm: 6, focalLengthMaxMm: 12, opticalZoom: true, aperture: 1.8, cropFactor: 4 };
+
+  test("an estimated crop factor marks the equivalents with ≈, once per range", () => {
+    const estimated = { ...camera, cropFactorSource: "estimated" };
+    assert.equal(formatEquivalentFocal(estimated), "≈24–48 mm");
+    assert.equal(formatEquivalentAperture(estimated), "≈f/7.2");
+  });
+
+  test("a reported crop factor doesn't", () => {
+    const reported = { ...camera, cropFactorSource: "reported" };
+    assert.equal(formatEquivalentFocal(reported), "24–48 mm");
+    assert.equal(formatEquivalentAperture(reported), "f/7.2");
+  });
+
+  test("an unknown equivalent stays a plain dash", () => {
+    const unknown = { focalLengthMm: 6, cropFactorSource: "estimated" };
+    assert.equal(formatEquivalentFocal(unknown), "—");
+    assert.equal(formatEquivalentAperture(unknown), "—");
   });
 });

@@ -40,6 +40,24 @@ test("digital zoom counts in the equivalent and the zoom", () => {
   assert.equal(details.digitalZoom, "2× digital");
 });
 
+test("the photo's own 35 mm equivalent is used as it is", () => {
+  const photo = { exifFocalLength: 5.59, exifFocalLength35mm: 48, exifDigitalZoom: 2 };
+  const details = shotDetails(photo, shotCameras(CAMERAS).get("wide"));
+  assert.equal(details.equivalent, "48 mm");
+  assert.equal(details.zoom, "2×");
+  assert.equal(shotDetails({ exifFocalLength35mm: 24 }).equivalent, "24 mm");
+});
+
+test("a camera without a crop factor still has its 1×", () => {
+  const cameras = shotCameras([...CAMERAS, { id: "tele", type: "tele", facing: "back", focalLengthMm: 9, cropFactor: null }]);
+  assert.equal(shotDetails({ exifFocalLength35mm: 71 }, cameras.get("tele")).zoom, "3×");
+  assert.equal(shotDetails({ exifFocalLength: 9, exifDigitalZoom: 1 }, cameras.get("tele")).equivalent, null);
+});
+
+test("an unknown digital zoom: no equivalent is worked out", () => {
+  assert.equal(shotDetails({ exifFocalLength: 5.59 }, shotCameras(CAMERAS).get("wide")).equivalent, null);
+});
+
 test("long exposures read in seconds", () => {
   assert.equal(shotDetails({ exifShutterSpeed: 0.7 }).shutter, "0.7 s");
   assert.equal(shotDetails({ exifShutterSpeed: 2 }).shutter, "2 s");

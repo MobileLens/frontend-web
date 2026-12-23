@@ -14,6 +14,7 @@ import {
 } from "../../utils/camera";
 import { formatPhotoSizes, singleSizeWarning } from "../../utils/photoResolutions";
 import CameraForm from "./CameraForm";
+import { formatCropFactor } from "./cameraSpec";
 import { SingleSizeWarning } from "./PhotoSizesEditor";
 import PhoneDetailsForm from "./PhoneDetailsForm";
 import { EmptyNote, LoadState, Section } from "./adminUi";
@@ -26,6 +27,11 @@ function Spec({ label, children }) {
       <span className="admin-spec-value">{children || "—"}</span>
     </div>
   );
+}
+
+// "24 mm eq. (6.9 mm)"; only the actual value when the crop factor is unknown.
+function withEquivalent(equivalent, actual) {
+  return equivalent === "—" ? `${actual} actual` : `${equivalent} eq. (${actual})`;
 }
 
 function sampleSummary(samples) {
@@ -214,13 +220,13 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
                   </Spec>
                   <Spec label="Pixel pitch">{formatPixelPitch(camera)}</Spec>
                   <Spec label="Focal length">
-                    {camera.focalLengthMm && `${formatEquivalentFocal(camera)} eq. (${formatFocalLength(camera)})`}
+                    {camera.focalLengthMm && withEquivalent(formatEquivalentFocal(camera), formatFocalLength(camera))}
                   </Spec>
                   <Spec label="Aperture">
-                    {camera.aperture && `${formatEquivalentAperture(camera)} eq. (${formatAperture(camera)})`}
+                    {camera.aperture && withEquivalent(formatEquivalentAperture(camera), formatAperture(camera))}
                   </Spec>
                   <Spec label="Stabilisation">{OIS_LABELS[camera.ois]}</Spec>
-                  <Spec label="Crop factor">{camera.cropFactor && round(camera.cropFactor, 2)}</Spec>
+                  <Spec label="Crop factor">{formatCropFactor(camera)}</Spec>
                   <Spec label="Video">
                     {camera.videoModes?.length ? camera.videoModes.map(formatVideoMode).join(", ") : null}
                   </Spec>

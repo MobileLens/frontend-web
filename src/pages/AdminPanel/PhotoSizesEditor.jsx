@@ -79,7 +79,7 @@ export default function PhotoSizesEditor({ sizes, resolutionMp, activeResolution
       </span>
 
       <p className="admin-meta">
-        Sensor: {resolutionMp > 0 ? `${formatMp(resolutionMp)} MP` : "fill in the resolution"}
+        Sensor: {resolutionMp > 0 ? `${formatMp(resolutionMp)} MP` : "resolution unknown"}
         {activeResolutionMp > 0 && <> · activeResolutionMp (read-only, for old clients): {formatMp(activeResolutionMp)} MP</>}
       </p>
 

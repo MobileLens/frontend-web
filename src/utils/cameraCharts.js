@@ -145,8 +145,22 @@ export function buildApertureChart(phones, isSelected = () => false) {
 // The one source of the sensor's size: the spec captions (camera.js) and the charts use these, so a
 // caption never gives a size the chart doesn't draw, or the other way round.
 
-/** Long side / short side of the raw photo (its pixels, else the stored "4:3"); null when unknown. */
+/** The active area in mm as given by the spec sheet, long side first; null without both sides. */
+export function exactSensorSize(camera) {
+  if (!positive(camera?.sensorWidthMm) || !positive(camera?.sensorHeightMm)) return null;
+  return {
+    width: Math.max(camera.sensorWidthMm, camera.sensorHeightMm),
+    height: Math.min(camera.sensorWidthMm, camera.sensorHeightMm),
+  };
+}
+
+/**
+ * Long side / short side of the sensor: its exact size, else the raw photo's pixels, else the stored
+ * "4:3"; null when unknown.
+ */
 export function rawAspectRatio(camera) {
+  const exact = exactSensorSize(camera);
+  if (exact) return exact.width / exact.height;
   if (positive(camera?.photoWidthPx) && positive(camera?.photoHeightPx)) {
     return Math.max(camera.photoWidthPx, camera.photoHeightPx) / Math.min(camera.photoWidthPx, camera.photoHeightPx);
   }
@@ -180,9 +194,11 @@ function sensorPixels(camera) {
   return [width, width / ratio];
 }
 
-/** Pixels × pixel pitch, else the crop factor; null when neither is known. */
+/** The exact size, else pixels × pixel pitch, else the crop factor; null when none is known. */
 export function sensorDiagonalMm(camera) {
   if (!camera) return null;
+  const exact = exactSensorSize(camera);
+  if (exact) return Math.hypot(exact.width, exact.height);
   if (positive(camera.pixelPitchUm) && positive(camera.resolutionMp)) {
     const pixels = sensorPixels(camera);
     if (pixels) {
@@ -242,12 +258,15 @@ function formatDiagonalMm(denominator) {
 }
 
 /**
- * { width, height } of the sensor in mm, long side first: the diagonal from the pixel pitch, else
+ * { width, height } of the sensor in mm, long side first: the exact size when given. Otherwise the
+ * diagonal from the pixel pitch, else
  * the crop factor, else the stored format; split by the raw aspect ratio, 4:3 (the usual phone
  * sensor) when that isn't known. Null when no diagonal can be worked out.
  */
 export function sensorDimensionsMm(camera) {
   if (!camera) return null;
+  const exact = exactSensorSize(camera);
+  if (exact) return exact;
   const diagonal = sensorDiagonalMm(camera) ?? formatDiagonalMm(knownDenominator(camera));
   if (!positive(diagonal)) return null;
   const ratio = rawAspectRatio(camera) ?? DEFAULT_ASPECT_RATIO;

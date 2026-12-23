@@ -9,6 +9,7 @@ import {
   TEXT_FIELDS,
   cameraToForm,
   emptyCameraForm,
+  formatCropFactor,
   formToCamera,
   toNumber,
 } from "./cameraSpec";
@@ -18,7 +19,7 @@ const FACING_LABELS = { back: "Back", front: "Front", other: "Other" };
 
 /**
  * Full camera spec editor with video modes. `camera` prefills the form (omit it for a new camera).
- * onSubmit(spec) may throw; its message is shown under the form.
+ * onSubmit(spec) gets the whole spec of a new camera, only the edited fields of an existing one. It may throw; its message is shown under the form.
  */
 export default function CameraForm({ camera, submitLabel, onSubmit, onCancel }) {
   const [form, setForm] = useState(() => (camera ? cameraToForm(camera) : emptyCameraForm()));
@@ -49,7 +50,7 @@ export default function CameraForm({ camera, submitLabel, onSubmit, onCancel }) 
 
   async function handleSubmit(event) {
     event.preventDefault();
-    const { spec, error: formError } = formToCamera(form);
+    const { spec, error: formError } = formToCamera(form, camera);
 
     if (formError) {
       setError(formError);
@@ -113,7 +114,13 @@ export default function CameraForm({ camera, submitLabel, onSubmit, onCancel }) 
         ))}
 
         {OPTIONAL_NUMBERS.map(({ key, label, hint }) => (
-          <Field key={key} label={label}>{numberInput(key, hint)}</Field>
+          <Field
+            key={key}
+            label={label}
+            hint={key === "cropFactor" && formatCropFactor(camera) ? `In use now: ${formatCropFactor(camera)}` : undefined}
+          >
+            {numberInput(key, hint)}
+          </Field>
         ))}
 
         {TEXT_FIELDS.map(({ key, label, hint }) => (

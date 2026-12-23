@@ -12,6 +12,7 @@ const PHOTO_FIELDS = [
   { key: "widthPx", label: "Width (px)", integer: true, required: true },
   { key: "heightPx", label: "Height (px)", integer: true, required: true },
   { key: "exifFocalLength", label: "Focal length (mm)" },
+  { key: "exifFocalLength35mm", label: "35 mm equivalent (mm)" },
   { key: "exifAperture", label: "Aperture (f/)" },
   { key: "exifIso", label: "ISO" },
   { key: "exifShutterSpeed", label: "Shutter (s)" },
@@ -36,6 +37,7 @@ async function loadPendingMedia() {
 function photoSummary(item) {
   return [
     item.exifFocalLength && `${round(item.exifFocalLength)} mm`,
+    item.exifFocalLength35mm && `${round(item.exifFocalLength35mm)} mm equiv.`,
     item.exifAperture && `f/${round(item.exifAperture)}`,
     item.exifShutterSpeed && (item.exifShutterSpeed < 1 ? `1/${Math.round(1 / item.exifShutterSpeed)} s` : `${round(item.exifShutterSpeed)} s`),
     item.exifIso && `ISO ${item.exifIso}`,

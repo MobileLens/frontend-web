@@ -148,6 +148,12 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
   }
 
   async function saveCamera(camera, spec) {
+    // Nothing edited: the backend refuses an empty update.
+    if (Object.keys(spec).length === 0) {
+      setEditingCameraId(null);
+      return;
+    }
+
     await updateCamera(camera.id, spec);
     setEditingCameraId(null);
     notify("Camera saved.");

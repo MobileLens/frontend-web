@@ -1,16 +1,20 @@
 // Camera spec <-> form values. Inputs hold strings; the API takes numbers, booleans and nulls.
 
-import { normalizePhotoSizes, photoSizesProblem } from "../../utils/photoResolutions.js";
+import { normalizePhotoSizes, photoSizesProblem, sameSize } from "../../utils/photoResolutions.js";
 
 export const REQUIRED_NUMBERS = [
   { key: "focalLengthMm", label: "Focal length (mm)", hint: "0.5–100" },
   { key: "aperture", label: "Aperture (f/)", hint: "0.5–32" },
-  { key: "cropFactor", label: "Crop factor", hint: "1–20" },
-  { key: "pixelPitchUm", label: "Pixel pitch (µm)", hint: "0.1–10" },
-  { key: "resolutionMp", label: "Sensor resolution (MP)", hint: "0.1–500" },
 ];
 
+// Empty = unknown. The crop factor here is the reported one: the backend works out the effective value
+// from the sensor dimensions when it has them, else uses the reported one, else estimates it.
 export const OPTIONAL_NUMBERS = [
+  { key: "pixelPitchUm", label: "Pixel pitch (µm)", hint: "0.1–10, empty = unknown" },
+  { key: "resolutionMp", label: "Sensor resolution (MP)", hint: "0.1–500, empty = unknown" },
+  { key: "sensorWidthMm", label: "Active sensor width (mm)", hint: "from the spec sheet" },
+  { key: "sensorHeightMm", label: "Active sensor height (mm)", hint: "from the spec sheet" },
+  { key: "cropFactor", label: "Reported crop factor", hint: "1–20, empty = work it out" },
   { key: "afZones", label: "AF zones", hint: "integer, empty = unknown" },
   { key: "photoWidthPx", label: "Photo width (px)" },
   { key: "photoHeightPx", label: "Photo height (px)" },
@@ -23,6 +27,20 @@ export const TEXT_FIELDS = [
 ];
 
 const asText = (value) => (value === null || value === undefined ? "" : String(value));
+
+// The crop factor a person or a phone gave. A calculated or estimated one is left out, so saving the form
+// never turns it into a reported value. Answers without a source (older backend) only have cropFactor.
+function reportedCrop(camera) {
+  if (["calculated", "estimated", "unknown"].includes(camera.cropFactorSource)) return camera.cropFactorReported ?? null;
+  return camera.cropFactorReported ?? camera.cropFactor ?? null;
+}
+
+// The effective crop factor and where it comes from: "4.42 (calculated)"; null when unknown.
+export function formatCropFactor(camera) {
+  if (!(camera?.cropFactor > 0)) return null;
+  const value = String(Number(camera.cropFactor.toFixed(2)));
+  return ["calculated", "estimated"].includes(camera.cropFactorSource) ? `${value} (${camera.cropFactorSource})` : value;
+}
 
 export function emptyCameraForm() {
   return cameraToForm({ type: "wide", facing: "back", variableAperture: false, opticalZoom: false });
@@ -49,7 +67,7 @@ export function cameraToForm(camera) {
   };
 
   for (const { key } of [...REQUIRED_NUMBERS, ...OPTIONAL_NUMBERS, ...TEXT_FIELDS]) {
-    form[key] = asText(camera[key]);
+    form[key] = asText(key === "cropFactor" ? reportedCrop(camera) : camera[key]);
   }
 
   return form;
@@ -67,8 +85,46 @@ export function toNumber(value) {
   return /^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
 }
 
-// { spec } ready for the API, or { error } describing the first bad field. Ranges are checked by the backend.
-export function formToCamera(form) {
+// The saved camera in the shape formToCamera() builds, to tell which fields were edited.
+function savedSpec(camera) {
+  const saved = {
+    type: camera.type,
+    facing: camera.facing,
+    ois: camera.ois || null,
+    variableAperture: Boolean(camera.variableAperture),
+    opticalZoom: Boolean(camera.opticalZoom),
+    apertureNarrow: camera.variableAperture ? camera.apertureNarrow ?? null : null,
+    focalLengthMaxMm: camera.opticalZoom ? camera.focalLengthMaxMm ?? null : null,
+    note: camera.note?.trim() || null,
+    photoResolutionsMp: normalizePhotoSizes(camera.photoResolutionsMp),
+    videoModes: (camera.videoModes || []).map(({ widthPx, heightPx, fpsMax, note }) => ({
+      widthPx, heightPx, fpsMax, note: note?.trim() || null,
+    })),
+  };
+  for (const { key } of [...REQUIRED_NUMBERS, ...OPTIONAL_NUMBERS]) saved[key] = camera[key] ?? null;
+  for (const { key } of TEXT_FIELDS) saved[key] = camera[key]?.trim() || null;
+  saved.cropFactor = reportedCrop(camera);
+  return saved;
+}
+
+const hasModeDetails = (mode) => mode.widthPx != null || mode.binningFactor != null || mode.isDefault;
+
+// An edited size list for a camera whose photo modes have pixel sizes, binning or a default: the modes
+// still listed keep those details, a new size has only its MP. Without details the plain list is enough.
+function photoSizeChanges(sizes, modes = []) {
+  if (!modes.some(hasModeDetails)) return { photoResolutionsMp: sizes };
+
+  const kept = modes.filter((mode) => sizes.some((size) => sameSize(size, mode.resolutionMp)));
+  const added = sizes.filter((size) => !modes.some((mode) => sameSize(size, mode.resolutionMp)));
+  return { photoModes: [...kept, ...added.map((resolutionMp) => ({ resolutionMp }))] };
+}
+
+/**
+ * { spec } ready for the API, or { error } describing the first bad field. Ranges are checked by the backend.
+ * With the saved `camera`, spec holds only the edited fields ({} when there are none): the form shows some
+ * values rounded or simplified, and sending those back would overwrite the exact ones.
+ */
+export function formToCamera(form, camera) {
   const spec = {
     type: form.type,
     facing: form.facing,
@@ -90,6 +146,10 @@ export function formToCamera(form) {
     const number = toNumber(form[key]);
     if (Number.isNaN(number)) return { error: `${label} must be a number.` };
     spec[key] = number;
+  }
+
+  if ((spec.sensorWidthMm === null) !== (spec.sensorHeightMm === null)) {
+    return { error: "Enter both the sensor width and height, or neither." };
   }
 
   for (const { key } of TEXT_FIELDS) {
@@ -127,5 +187,15 @@ export function formToCamera(form) {
     spec.videoModes.push({ widthPx, heightPx, fpsMax, note: mode.note.trim() || null });
   }
 
-  return { spec };
+  if (!camera) return { spec };
+
+  const saved = savedSpec(camera);
+  const changes = Object.fromEntries(
+    Object.entries(spec).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(saved[key])),
+  );
+  if (changes.photoResolutionsMp) {
+    const { photoResolutionsMp, ...others } = changes;
+    return { spec: { ...others, ...photoSizeChanges(photoResolutionsMp, camera.photoModes) } };
+  }
+  return { spec: changes };
 }

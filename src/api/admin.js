@@ -115,7 +115,7 @@ export function reviewMedia(kind, id, status) {
   });
 }
 
-// Photos: exifFocalLength, exifAperture, exifIso, exifShutterSpeed, exifDigitalZoom, widthPx, heightPx.
+// Photos: exifFocalLength, exifFocalLength35mm, exifAperture, exifIso, exifShutterSpeed, exifDigitalZoom, widthPx, heightPx.
 // Videos: widthPx, heightPx, fps.
 export function updateMediaMetadata(kind, id, changes) {
   return apiFetch(`/api/admin/media/${kind}/${encodeURIComponent(id)}/metadata`, {

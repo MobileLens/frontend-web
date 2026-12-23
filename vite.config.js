@@ -3,18 +3,21 @@ import process from "node:process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+const PRODUCTION_API = "https://api.mobilens.tech";
+const STAGING_API = "https://api-staging.mobilens.tech";
+
 // Backend the dev server proxies to; e.g. API_TARGET=http://localhost:3000 for a local one. Staging, because
 // production refuses sign-in from any other address than https://mobilens.tech.
-const API_TARGET = process.env.API_TARGET || "https://api-staging.mobilens.tech";
+const API_TARGET = process.env.API_TARGET || STAGING_API;
 
 // Backend the built app talks to; set VITE_API_URL to "" when the API is on the same origin.
-const API_URL = process.env.VITE_API_URL ?? "https://api.mobilens.tech";
+const apiUrl = (mode) => process.env.VITE_API_URL ?? (mode === "staging" ? STAGING_API : PRODUCTION_API);
 
 // The site is plain static files, so the built page carries its Content-Security-Policy in a meta
 // tag: only our own scripts run, and the app only talks to the API. (Not in dev: Vite's hot reload
 // needs inline scripts.) Review and brand pictures may come from any https address.
-function contentSecurityPolicy() {
-  const api = API_URL ? ` ${new URL(API_URL).origin}` : "";
+function contentSecurityPolicy(url) {
+  const api = url ? ` ${new URL(url).origin}` : "";
 
   return {
     name: "content-security-policy",
@@ -44,11 +47,28 @@ function contentSecurityPolicy() {
   };
 }
 
-export default defineConfig(({ command }) => ({
-  plugins: [react(), contentSecurityPolicy()],
+// Staging (`npm run build:staging`) has an unlisted address. Its `_headers` file, read by Cloudflare, keeps it out
+// of search results and out of the Referer sent to other sites (pictures may come from any address).
+function stagingBuild(url) {
+  return {
+    name: "staging-build",
+    apply: (config, { command, mode }) => command === "build" && mode === "staging",
+    transformIndexHtml: (html) => html.replace(`href="${PRODUCTION_API}"`, `href="${url || "/"}"`),
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "_headers",
+        source: "/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: same-origin\n",
+      });
+    },
+  };
+}
+
+export default defineConfig(({ command, mode }) => ({
+  plugins: [react(), contentSecurityPolicy(apiUrl(mode)), stagingBuild(apiUrl(mode))],
 
   // Read in src/api/client.js. Not in dev: there the app calls its own origin and the proxy below.
-  define: command === "build" ? { "import.meta.env.VITE_API_URL": JSON.stringify(API_URL) } : {},
+  define: command === "build" ? { "import.meta.env.VITE_API_URL": JSON.stringify(apiUrl(mode)) } : {},
 
   // "/" for the custom domain; set BASE_PATH=/<repo>/ if served from <user>.github.io/<repo>/.
   base: process.env.BASE_PATH || "/",

@@ -12,5 +12,12 @@
     // the app shows its own "not found" page
     "not_found_handling": "single-page-application"
   },
-  "previews": {}
+  "previews": {},
+  "env": {
+    // Deployed by `npm run deploy:staging` under a random name, which must not be written here (public repository).
+    "staging": {
+      "name": "use-npm-run-deploy-staging",
+      "preview_urls": false
+    }
+  }
 }

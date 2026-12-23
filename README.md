@@ -27,7 +27,7 @@ spec rules, Node's built-in test runner, no extra packages).
 | Variable | Used by | Purpose |
 | --- | --- | --- |
 | `API_TARGET` | dev server | Backend the `/api` and `/media` proxy points to (default `https://api-staging.mobilens.tech`) |
-| `VITE_API_URL` | build | Backend origin (default `https://api.mobilens.tech`; empty = same origin) |
+| `VITE_API_URL` | build | Backend origin (default `https://api.mobilens.tech`, in `build:staging` `https://api-staging.mobilens.tech`; empty = same origin) |
 | `BASE_PATH` | build | Path the app is served from, `/` on the custom domain, `/<repo>/` on a plain GitHub Pages URL |
 
 ## Features
@@ -68,6 +68,14 @@ brand-assets.
 Cloudflare builds every push (Worker `frontend-web`, settings in `wrangler.jsonc`). **A push to `main` publishes
 the site right away**; other branches set up there get a preview address. Previews can't load data, because the
 API accepts requests only from `https://mobilens.tech`.
+
+**Staging**: `npm run deploy:staging` builds the current files against the staging API and publishes them as a separate
+Worker with a random name, so its `workers.dev` address can't be guessed (first run `npx wrangler login`). The name is
+created on the first run and kept in `.env.staging.local`, which git ignores; copy that file to deploy from another
+computer. This repository is public: never commit the address, and don't connect the staging Worker to Git builds,
+which show its name on GitHub. The staging API has to list the address in its secret `EXTRA_ORIGINS`
+(`DEPLOY.md` in `backend-api`). Search engines are told
+not to index the site, but it is only unlisted: anyone who has the address can open it.
 
 Cloudflare runs only `npm run build`, without `npm run prerender` (see below).
 

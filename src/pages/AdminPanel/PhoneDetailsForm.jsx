@@ -158,7 +158,7 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
           <div className="ui-actions">
             <label className="ui-btn ui-btn-small">
               {uploading ? "Uploading…" : image.preview ? "Replace image" : "Upload image"}
-              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden disabled={uploading || saving} onChange={handleImage} />
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden disabled={uploading || saving} onChange={handleImage} />
             </label>
             {image.preview && (
               // Not during an upload: the finished upload would bring the removed image back.

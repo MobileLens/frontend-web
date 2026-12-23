@@ -323,7 +323,7 @@ function DataSection() {
       <h2 id="account-data" className="ui-card-title">Your data</h2>
       <p className="ui-card-text">
         Download everything stored about you: profile, favourites, reviews, comments, likes,
-        camera submissions, uploaded photos and videos.
+        camera submissions and uploaded photos.
       </p>
 
       <Feedback state={feedback} />

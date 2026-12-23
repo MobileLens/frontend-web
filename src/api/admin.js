@@ -9,14 +9,14 @@ export function getAdminDashboard() {
   return apiFetch("/api/admin/dashboard", FRESH);
 }
 
-// Queues the dashboard doesn't count: { pendingPhotos, pendingVideos, unverifiedPhones }.
+// Queues the dashboard doesn't count: { pendingPhotos, unverifiedPhones }.
 export async function getPendingCounts() {
   const [media, phones] = await Promise.all([
     getPendingMedia(),
     apiFetch("/api/smartphones?verified=false&limit=1", FRESH),
   ]);
 
-  return { pendingPhotos: media.photos.length, pendingVideos: media.videos.length, unverifiedPhones: phones.total };
+  return { pendingPhotos: media.photos.length, unverifiedPhones: phones.total };
 }
 
 // Users
@@ -92,33 +92,33 @@ export function getPendingCameras() {
   return apiFetch("/api/cameras/pending", FRESH);
 }
 
-// status: "approved" | "rejected". An approval can carry corrected spec fields and a full `videoModes` list.
-export function reviewCamera(cameraId, status, corrections = {}) {
+// status: "approved" | "rejected". An approval can carry corrected spec fields and a full `videoModes` list,
+// a rejection a `reason` for the submitter.
+export function reviewCamera(cameraId, status, details = {}) {
   return apiFetch(`/api/cameras/${encodeURIComponent(cameraId)}/review`, {
     method: "PATCH",
-    body: JSON.stringify({ ...corrections, status }),
+    body: JSON.stringify({ ...details, status }),
   });
 }
 
-// Sample photos and videos
+// Sample photos
 
-// { photos: [...], videos: [...] } with signed, one-hour URLs.
+// { photos: [...] } with signed, one-hour URLs.
 export function getPendingMedia() {
   return apiFetch("/api/admin/media/pending", FRESH);
 }
 
-// kind: "photos" | "videos"; status: "verified" | "deleted" (deleted removes the file).
-export function reviewMedia(kind, id, status) {
-  return apiFetch(`/api/admin/media/${kind}/${encodeURIComponent(id)}`, {
+// status: "verified" | "deleted" (deleted removes the file). reason: optional, for the uploader.
+export function reviewPhoto(id, status, reason) {
+  return apiFetch(`/api/admin/media/photos/${encodeURIComponent(id)}`, {
     method: "PATCH",
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, reason }),
   });
 }
 
-// Photos: exifFocalLength, exifAperture, exifIso, exifShutterSpeed, exifDigitalZoom, widthPx, heightPx.
-// Videos: widthPx, heightPx, fps.
-export function updateMediaMetadata(kind, id, changes) {
-  return apiFetch(`/api/admin/media/${kind}/${encodeURIComponent(id)}/metadata`, {
+// Accepts exifFocalLength, exifFocalLength35mm, exifAperture, exifIso, exifShutterSpeed, exifDigitalZoom, widthPx, heightPx.
+export function updatePhotoMetadata(id, changes) {
+  return apiFetch(`/api/admin/media/photos/${encodeURIComponent(id)}/metadata`, {
     method: "PATCH",
     body: JSON.stringify(changes),
   });

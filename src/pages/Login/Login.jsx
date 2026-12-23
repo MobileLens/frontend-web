@@ -6,6 +6,7 @@ import Icon from "../../components/Icon/Icon";
 import PasswordInput from "../../components/PasswordInput/PasswordInput";
 import ResendVerification from "../../components/ResendVerification/ResendVerification";
 import { saveToken } from "../../utils/auth";
+import { banMessage } from "../../utils/ban";
 import { errorText } from "../../api/client";
 import "../../styles/auth.css";
 
@@ -65,7 +66,7 @@ function Login() {
         setUnverifiedEmail(email.trim());
         setError("Please confirm your e-mail address first: open the link we sent you.");
       } else if (err.code === "USER_BANNED") {
-        setError("Your account has been banned.");
+        setError(banMessage(err.data));
       } else {
         setError(errorText(err, "Login failed."));
       }
@@ -78,7 +79,11 @@ function Login() {
     <AuthLayout title="Log in" subtitle="Welcome back to Mobilens.">
       <div className="auth-card">
         {verified && <p role="status" className="auth-notice">E-mail address confirmed. You can log in now.</p>}
-        {linkError && <p role="alert" className="auth-error auth-link-error">This link has expired or is not valid. Log in to get a new one.</p>}
+        {linkError && (
+          <p role="alert" className="auth-error auth-link-error">
+            {linkError === "USER_BANNED" ? banMessage() : "This link has expired or is not valid. Log in to get a new one."}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="auth-field">

@@ -32,22 +32,28 @@ export function shotCameras(cameras) {
   const mains = {};
 
   for (const facing of ["back", "front"]) {
-    const facingCameras = known.filter((camera) => camera.facing === facing);
-    const wides = facingCameras.filter((camera) => camera.type === "wide");
+    const facingCameras = (cameras || []).filter((camera) => camera.facing === facing);
+    const wides = known.filter((camera) => camera.facing === facing && camera.type === "wide");
     const main = wides.length
       ? wides.reduce((best, camera) =>
         Math.abs(focal35(camera) - TYPICAL_MAIN_FOCAL_LENGTH_35MM) < Math.abs(focal35(best) - TYPICAL_MAIN_FOCAL_LENGTH_35MM) ? camera : best)
-      : facingCameras.length === 1 ? facingCameras[0] : null;
+      : facingCameras.length === 1 && known.includes(facingCameras[0]) ? facingCameras[0] : null;
     if (main) mains[facing] = focal35(main);
   }
 
-  return new Map(known.map((camera) => [camera.id, { cropFactor: camera.cropFactor, mainFocal35: mains[camera.facing] ?? null }]));
+  // Cameras with an unknown crop factor too: a photo's own 35 mm equivalent is enough for its zoom.
+  return new Map((cameras || []).map((camera) => [
+    camera.id,
+    { cropFactor: camera.cropFactor ?? null, mainFocal35: mains[camera.facing] ?? null },
+  ]));
 }
 
 /**
  * { aperture, shutter, iso, focalLength, equivalent, zoom, digitalZoom } as display strings, each
  * null when unknown; null altogether when nothing is known. The aperture and focal length are the
  * lens's real ones; the 35 mm equivalent and the zoom from the main camera count the digital zoom.
+ * The equivalent is the photo's own (exifFocalLength35mm, never multiplied again), else worked out when
+ * the focal length, crop factor and digital zoom are all known (API guide, section 21).
  */
 export function shotDetails(photo, camera) {
   const positive = (value) => (value > 0 ? value : null);
@@ -55,12 +61,13 @@ export function shotDetails(photo, camera) {
   const shutter = positive(photo.exifShutterSpeed);
   const iso = positive(photo.exifIso);
   const focal = positive(photo.exifFocalLength);
-  const digitalZoom = photo.exifDigitalZoom >= 1 ? photo.exifDigitalZoom : 1;
+  const digitalZoom = photo.exifDigitalZoom >= 1 ? photo.exifDigitalZoom : null;
 
-  const equivalent = focal && camera?.cropFactor > 0 ? focal * camera.cropFactor * digitalZoom : null;
-  const zoom = equivalent && camera.mainFocal35 > 0 ? equivalent / camera.mainFocal35 : null;
+  const equivalent = positive(photo.exifFocalLength35mm) ??
+    (focal && digitalZoom && camera?.cropFactor > 0 ? focal * camera.cropFactor * digitalZoom : null);
+  const zoom = equivalent && camera?.mainFocal35 > 0 ? equivalent / camera.mainFocal35 : null;
 
-  if (!aperture && !shutter && !iso && !focal) return null;
+  if (!aperture && !shutter && !iso && !focal && !equivalent) return null;
 
   return {
     aperture: aperture && `f/${upTo(aperture, 2)}`,

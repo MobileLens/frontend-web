@@ -13,6 +13,7 @@ import {
   unlikeReview,
 } from "../../api/reviews";
 import Icon from "../../components/Icon/Icon";
+import ReasonForm from "../../components/ReasonForm/ReasonForm";
 import PhotoViewer from "../../components/PhotoViewer/PhotoViewer";
 import { openInViewer } from "../../components/PhotoViewer/openInViewer";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
@@ -20,7 +21,7 @@ import { useAuth } from "../../context/useAuth";
 import { notFoundMeta, reviewMeta } from "../../seo/meta";
 import { useDocumentMeta } from "../../seo/useDocumentMeta";
 import { formatDateTime } from "../../utils/format";
-import { splitCaptions } from "../../utils/reviewCaptions";
+import { decisionReason, splitCaptions } from "../../utils/reviewCaptions";
 import { canPublishReviews } from "../ReviewEditor/reviewDraft";
 import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
@@ -67,6 +68,8 @@ function Review() {
   const [review, setReview] = useState(null);
   const [moderating, setModerating] = useState(false);
   const [moderationError, setModerationError] = useState("");
+  // The status a moderator is about to set, while they are asked for a reason: "draft" | "hidden".
+  const [deciding, setDeciding] = useState(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -103,13 +106,14 @@ function Review() {
     };
   }, [reviewId]);
 
-  async function changeStatus(status) {
+  async function changeStatus(status, reason) {
     setModerating(true);
     setModerationError("");
     setNotice("");
 
     try {
-      const result = await setReviewStatus(review.id, status);
+      const result = await setReviewStatus(review.id, status, reason);
+      setDeciding(null);
       // The response has no comments; keep the ones already shown.
       setReview((prev) => ({ ...result.review, comments: prev.comments }));
     } catch (err) {
@@ -117,6 +121,12 @@ function Review() {
     } finally {
       setModerating(false);
     }
+  }
+
+  // The backend keeps no reason for an admin's decision about their own review, so none is asked for.
+  function decide(status) {
+    if (review.authorId === currentUser?.id) changeStatus(status);
+    else setDeciding(status);
   }
 
   async function handleDeleteReview() {
@@ -252,16 +262,15 @@ function Review() {
     [...body.matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((match) => mediaKey(match[1]))
   );
   const gallery = media.filter((item) => !inline.has(mediaKey(item.url)));
-  // The viewer goes through all the photos, those in the text first, in the review's order.
-  const photos = media.filter((item) => item.type !== "video");
-  const photoIndexByKey = new Map(photos.map((item, index) => [mediaKey(item.url), index]));
+  // The viewer goes through all the photos, in the review's order.
+  const photoIndexByKey = new Map(media.map((item, index) => [mediaKey(item.url), index]));
 
   function viewerLink(url, image) {
     const index = photoIndexByKey.get(mediaKey(url));
     if (index === undefined) return image;
 
     return (
-      <a href={photos[index].url} target="_blank" rel="noreferrer" onClick={(event) => openInViewer(event, () => setViewerIndex(index))}>
+      <a href={media[index].url} target="_blank" rel="noreferrer" onClick={(event) => openInViewer(event, () => setViewerIndex(index))}>
         {image}
       </a>
     );
@@ -275,7 +284,7 @@ function Review() {
   return (
     <main className="page">
       {viewerIndex !== null && (
-        <PhotoViewer photos={photos} initialIndex={viewerIndex} onClose={() => setViewerIndex(null)} />
+        <PhotoViewer photos={media} initialIndex={viewerIndex} onClose={() => setViewerIndex(null)} />
       )}
 
       <article className="page-narrow">
@@ -286,6 +295,7 @@ function Review() {
         {isAuthor && (
           <div className="review-moderation review-author" role="group" aria-label="Your review">
             <p className="review-author-note">{AUTHOR_NOTES[review.status]}</p>
+            {decisionReason(review) && <p className="review-author-note"><strong>Moderator&apos;s reason:</strong> {decisionReason(review)}</p>}
             <div className="ui-actions">
               <Link to={`/review/${review.id}/edit`} className="ui-btn ui-btn-small ui-btn-primary">
                 <Icon name="edit" /> Edit
@@ -326,13 +336,13 @@ function Review() {
                   <button type="button" className="ui-btn ui-btn-small ui-btn-primary" disabled={moderating} onClick={() => changeStatus("published")}>
                     <Icon name="check" /> Publish
                   </button>
-                  <button type="button" className="ui-btn ui-btn-small" disabled={moderating} onClick={() => changeStatus("draft")}>
+                  <button type="button" className="ui-btn ui-btn-small" disabled={moderating} onClick={() => decide("draft")}>
                     <Icon name="arrowLeft" /> Return to author
                   </button>
                 </>
               )}
               {isAdmin && review.status === "published" && (
-                <button type="button" className="ui-btn ui-btn-small" disabled={moderating} onClick={() => changeStatus("hidden")}>
+                <button type="button" className="ui-btn ui-btn-small" disabled={moderating} onClick={() => decide("hidden")}>
                   <Icon name="eyeOff" /> Hide review
                 </button>
               )}
@@ -347,6 +357,17 @@ function Review() {
                 </button>
               )}
             </div>
+            {deciding && (
+              <ReasonForm
+                key={deciding}
+                title={deciding === "hidden" ? "Hide this review" : "Return this review to its author"}
+                confirmLabel={deciding === "hidden" ? "Hide review" : "Return to author"}
+                confirmIcon={deciding === "hidden" ? "eyeOff" : "arrowLeft"}
+                busy={moderating}
+                onConfirm={(reason) => changeStatus(deciding, reason)}
+                onCancel={() => setDeciding(null)}
+              />
+            )}
           </div>
         )}
 
@@ -395,15 +416,11 @@ function Review() {
 
         {gallery.length > 0 && (
           <section className="review-section" aria-labelledby="review-media">
-            <h2 id="review-media" className="review-section-title">Photos and videos</h2>
+            <h2 id="review-media" className="review-section-title">Photos</h2>
             <ul className="review-gallery">
               {gallery.map((item) => (
                 <li key={item.id}>
-                  {item.type === "video" ? (
-                    <video src={item.url} controls preload="metadata" />
-                  ) : (
-                    viewerLink(item.url, <img src={item.thumbUrl || item.url} alt={item.caption || ""} loading="lazy" />)
-                  )}
+                  {viewerLink(item.url, <img src={item.thumbUrl || item.url} alt={item.caption || ""} loading="lazy" />)}
                   {item.caption && <span className="review-gallery-caption">{item.caption}</span>}
                 </li>
               ))}
@@ -456,7 +473,7 @@ function Review() {
                       {formatDateTime(comment.createdAt) && (
                         <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>
                       )}
-                      {(isAdmin || comment.authorId === currentUser?.id) && (
+                      {(isStaff || comment.authorId === currentUser?.id) && (
                         <button type="button" className="ui-btn ui-btn-small review-comment-delete" onClick={() => handleDeleteComment(comment)}>
                           <Icon name="trash" /> Delete
                         </button>

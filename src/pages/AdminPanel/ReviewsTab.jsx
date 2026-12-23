@@ -1,4 +1,6 @@
+import { useState } from "react";
 import Icon from "../../components/Icon/Icon";
+import ReasonForm from "../../components/ReasonForm/ReasonForm";
 import { Link } from "react-router-dom";
 import { getHiddenReviews, getPendingReviews } from "../../api/admin";
 import { deleteReview, setReviewStatus } from "../../api/reviews";
@@ -7,7 +9,7 @@ import { errorText, formatDateTime, phoneName, useAdminData, useBusyIds } from "
 
 const noHiddenReviews = () => Promise.resolve([]);
 
-function ReviewItem({ review, children }) {
+function ReviewItem({ review, form, children }) {
   return (
     <li className="admin-list-item">
       <div className="admin-list-main">
@@ -20,6 +22,7 @@ function ReviewItem({ review, children }) {
           {review.mediaCount > 0 && ` · ${review.mediaCount} media`}
         </div>
         {review.excerpt && <p className="admin-excerpt">{review.excerpt}</p>}
+        {form}
       </div>
       <div className="ui-actions admin-list-actions">{children}</div>
     </li>
@@ -30,6 +33,7 @@ export default function ReviewsTab({ isAdmin, notify, onChanged }) {
   const pending = useAdminData(getPendingReviews);
   const hidden = useAdminData(isAdmin ? getHiddenReviews : noHiddenReviews);
   const { isBusy, run: runFor } = useBusyIds();
+  const [returningId, setReturningId] = useState(null);
 
   function run(review, action, successText) {
     runFor(review.id, async () => {
@@ -50,8 +54,8 @@ export default function ReviewsTab({ isAdmin, notify, onChanged }) {
   const publish = (review) =>
     run(review, () => setReviewStatus(review.id, "published"), `Published “${review.title}”.`);
 
-  const returnToAuthor = (review) =>
-    run(review, () => setReviewStatus(review.id, "draft"), `Returned “${review.title}” to its author.`);
+  const returnToAuthor = (review, reason) =>
+    run(review, () => setReviewStatus(review.id, "draft", reason), `Returned “${review.title}” to its author.`);
 
   function remove(review) {
     if (!window.confirm(`Delete “${review.title}” with its comments and media? This cannot be undone.`)) return;
@@ -68,11 +72,24 @@ export default function ReviewsTab({ isAdmin, notify, onChanged }) {
         {pending.data?.length > 0 && (
           <ul className="admin-list">
             {pending.data.map((review) => (
-              <ReviewItem key={review.id} review={review}>
+              <ReviewItem
+                key={review.id}
+                review={review}
+                form={returningId === review.id && (
+                  <ReasonForm
+                    title="Return this review to its author"
+                    confirmLabel="Return to author"
+                    confirmIcon="arrowLeft"
+                    busy={isBusy(review.id)}
+                    onConfirm={(reason) => returnToAuthor(review, reason)}
+                    onCancel={() => setReturningId(null)}
+                  />
+                )}
+              >
                 <button type="button" className="ui-btn ui-btn-small ui-btn-primary" disabled={isBusy(review.id)} onClick={() => publish(review)}>
                   <Icon name="check" /> Publish
                 </button>
-                <button type="button" className="ui-btn ui-btn-small" disabled={isBusy(review.id)} onClick={() => returnToAuthor(review)}>
+                <button type="button" className="ui-btn ui-btn-small" disabled={isBusy(review.id)} onClick={() => setReturningId(review.id)}>
                   <Icon name="arrowLeft" /> Return to author
                 </button>
                 {isAdmin && (

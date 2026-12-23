@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getPendingCameras, reviewCamera } from "../../api/admin";
 import { getSmartphoneById, updateSmartphone } from "../../api/smartphones";
 import Icon from "../../components/Icon/Icon";
+import ReasonForm from "../../components/ReasonForm/ReasonForm";
 import { CAMERA_TYPE_LABELS, OIS_LABELS, formatVideoMode, round } from "../../utils/format";
 import {
   formatAperture,
@@ -14,6 +15,7 @@ import {
 } from "../../utils/camera";
 import { formatPhotoSizes, singleSizeWarning } from "../../utils/photoResolutions";
 import CameraForm from "./CameraForm";
+import { formatCropFactor } from "./cameraSpec";
 import { SingleSizeWarning } from "./PhotoSizesEditor";
 import PhoneDetailsForm from "./PhoneDetailsForm";
 import { EmptyNote, LoadState, Section } from "./adminUi";
@@ -26,6 +28,11 @@ function Spec({ label, children }) {
       <span className="admin-spec-value">{children || "—"}</span>
     </div>
   );
+}
+
+// "24 mm eq. (6.9 mm)"; only the actual value when the crop factor is unknown.
+function withEquivalent(equivalent, actual) {
+  return equivalent === "—" ? `${actual} actual` : `${equivalent} eq. (${actual})`;
 }
 
 function sampleSummary(samples) {
@@ -81,16 +88,14 @@ function PhoneEditBox({ phoneId, notify, onSaved, onCancel }) {
 function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decide }) {
   const [editingPhone, setEditingPhone] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [rejectingId, setRejectingId] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  async function quickDecide(camera, status) {
-    const label = CAMERA_TYPE_LABELS[camera.type] || "camera";
-    if (status === "rejected" && !window.confirm(`Reject the ${label} submission for ${phoneName(group.phone)}? This cannot be undone.`)) return;
-
+  async function quickDecide(camera, status, reason) {
     setBusy(true);
 
     try {
-      await decide(camera, status);
+      await decide(camera, status, reason && { reason });
     } catch (err) {
       notify(errorText(err, "Could not review the submission."), "error");
     } finally {
@@ -214,13 +219,13 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
                   </Spec>
                   <Spec label="Pixel pitch">{formatPixelPitch(camera)}</Spec>
                   <Spec label="Focal length">
-                    {camera.focalLengthMm && `${formatEquivalentFocal(camera)} eq. (${formatFocalLength(camera)})`}
+                    {camera.focalLengthMm && withEquivalent(formatEquivalentFocal(camera), formatFocalLength(camera))}
                   </Spec>
                   <Spec label="Aperture">
-                    {camera.aperture && `${formatEquivalentAperture(camera)} eq. (${formatAperture(camera)})`}
+                    {camera.aperture && withEquivalent(formatEquivalentAperture(camera), formatAperture(camera))}
                   </Spec>
                   <Spec label="Stabilisation">{OIS_LABELS[camera.ois]}</Spec>
-                  <Spec label="Crop factor">{camera.cropFactor && round(camera.cropFactor, 2)}</Spec>
+                  <Spec label="Crop factor">{formatCropFactor(camera)}</Spec>
                   <Spec label="Video">
                     {camera.videoModes?.length ? camera.videoModes.map(formatVideoMode).join(", ") : null}
                   </Spec>
@@ -243,10 +248,22 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
                 <button type="button" className="ui-btn ui-btn-small" disabled={busy} onClick={() => setEditingId(camera.id)}>
                   <Icon name="edit" /> Edit &amp; approve
                 </button>
-                <button type="button" className="ui-btn ui-btn-small ui-btn-danger" disabled={busy} onClick={() => quickDecide(camera, "rejected")}>
+                <button type="button" className="ui-btn ui-btn-small ui-btn-danger" disabled={busy} onClick={() => setRejectingId(camera.id)}>
                   <Icon name="close" /> Reject
                 </button>
               </div>
+
+              {rejectingId === camera.id && (
+                <ReasonForm
+                  title="Reject this submission? This cannot be undone."
+                  confirmLabel="Reject"
+                  confirmIcon="close"
+                  danger
+                  busy={busy}
+                  onConfirm={(reason) => quickDecide(camera, "rejected", reason)}
+                  onCancel={() => setRejectingId(null)}
+                />
+              )}
             </div>
           );
         })}
@@ -265,9 +282,9 @@ export default function CamerasTab({ notify, onChanged }) {
   }
 
   // Throws on failure so the edit form can show the message.
-  async function decide(camera, status, corrections) {
+  async function decide(camera, status, details) {
     try {
-      await reviewCamera(camera.id, status, corrections);
+      await reviewCamera(camera.id, status, details);
       drop(camera.id);
       notify(status === "approved" ? "Camera approved." : "Camera rejected.");
     } catch (err) {

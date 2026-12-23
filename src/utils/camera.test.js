@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { cameraSlots, comparisonSlots, formatSensorDimensions, formatSensorSize, videoSummary } from "./camera.js";
+import { cameraSlots, comparisonSlots, formatAspectRatio, formatSensorDimensions, formatSensorSize, sortCameras, videoSummary } from "./camera.js";
 import { hasKnownSensorSize, sensorDimensionsMm } from "./cameraCharts.js";
 
 describe("videoSummary", () => {
@@ -65,6 +65,19 @@ describe("sensor size: caption and chart agree", () => {
     const camera = { pixelPitchUm: 1, resolutionMp: 48, photoWidthPx: 8000, photoHeightPx: 6000 };
     assert.equal(formatSensorDimensions(camera), "≈8.00 × 6.00 mm");
     assert.equal(formatSensorSize(camera), '≈1/1.6"');
+  });
+
+  test("the exact size wins over everything worked out, also over the photo's shape", () => {
+    const camera = { sensorWidthMm: 9.8, sensorHeightMm: 7.3, cropFactor: 3.54, pixelPitchUm: 1, resolutionMp: 50, photoWidthPx: 4000, photoHeightPx: 2250 };
+    assert.deepEqual(sensorDimensionsMm(camera), { width: 9.8, height: 7.3 });
+    assert.equal(formatSensorDimensions(camera), "9.8 × 7.3 mm");
+    assert.equal(formatAspectRatio(camera), "4:3");
+    assert.equal(hasKnownSensorSize({ sensorWidthMm: 9.8, sensorHeightMm: 7.3, cropFactor: null }), true);
+  });
+
+  test("a lens with an unknown equivalent focal length comes last", () => {
+    const lens = (type, cropFactor) => ({ facing: "back", type, focalLengthMm: 6, cropFactor });
+    assert.deepEqual(sortCameras([lens("tele", null), lens("wide", 4), lens("ultrawide", 2)]).map((c) => c.type), ["ultrawide", "wide", "tele"]);
   });
 
   test("nothing known: no caption and no chart", () => {

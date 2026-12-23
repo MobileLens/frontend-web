@@ -136,7 +136,7 @@ export function reviewMeta(review) {
   if (review.status !== "published") return page(path, titled("Phone camera review"), { noindex: true });
 
   const phones = (review.phones || []).map(phoneName).join(" vs ");
-  const photo = (review.media || []).find((item) => item.type !== "video");
+  const photo = review.media?.[0];
   const image = photo?.mediumUrl || photo?.url || DEFAULT_IMAGE;
   const intro = `${review.isComparison ? "Camera comparison" : "Camera review"}${phones && ` of ${phones}`}.`;
 

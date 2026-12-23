@@ -16,7 +16,7 @@ export function updateCamera(id, changes) {
   });
 }
 
-// Moderator only. Also deletes the camera's sample photos and videos.
+// Moderator only. Also deletes the camera's sample photos.
 export function deleteCamera(id) {
   return apiFetch(`/api/cameras/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

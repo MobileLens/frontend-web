@@ -1,4 +1,4 @@
-import { formatDenominatorOf, photoSensorPixels, rawAspectRatio, sensorDiagonalMm, sensorDimensionsMm } from "./cameraCharts.js";
+import { exactSensorSize, formatDenominatorOf, photoSensorPixels, rawAspectRatio, sensorDiagonalMm, sensorDimensionsMm } from "./cameraCharts.js";
 import { CAMERA_TYPE_LABELS, equivalentFocal } from "./format.js";
 import { binnedPixelPitch, formatMp } from "./photoResolutions.js";
 
@@ -27,11 +27,11 @@ function range(low, high, format) {
   return first === second ? first : `${first}–${second}`;
 }
 
-// Back cameras first, then by full-frame equivalent focal length (ultra-wide, wide, tele...).
+// Back cameras first, then by full-frame equivalent focal length (ultra-wide, wide, tele...), unknown last.
 export function sortCameras(cameras) {
   return [...cameras].sort((a, b) =>
     (FACING_ORDER[a.facing] - FACING_ORDER[b.facing]) ||
-    ((equivalentFocal(a) ?? 0) - (equivalentFocal(b) ?? 0))
+    ((equivalentFocal(a) ?? Number.MAX_VALUE) - (equivalentFocal(b) ?? Number.MAX_VALUE))
   );
 }
 
@@ -97,9 +97,13 @@ export function formatSensorPixels(camera) {
   return pixels ? `${pixels.width} × ${pixels.height} px` : null;
 }
 
-// "≈5.65 × 4.23 mm": the size the sensor chart draws (cameraCharts.js sensorDimensionsMm), from the
+// "9.8 × 7.3 mm" when the exact size is given, else "≈5.65 × 4.23 mm": the size the sensor chart draws
+// (cameraCharts.js sensorDimensionsMm), from the
 // pixel pitch, else the crop factor, else the stored format.
 export function formatSensorDimensions(camera) {
+  const exact = exactSensorSize(camera);
+  if (exact) return `${upToTwoDecimals(exact.width)} × ${upToTwoDecimals(exact.height)} mm`;
+
   const size = sensorDimensionsMm(camera);
   return size ? `≈${size.width.toFixed(2)} × ${size.height.toFixed(2)} mm` : null;
 }

@@ -3,8 +3,9 @@ import process from "node:process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Backend the dev server proxies to; e.g. API_TARGET=http://localhost:3000 for a local one.
-const API_TARGET = process.env.API_TARGET || "https://api.mobilens.tech";
+// Backend the dev server proxies to; e.g. API_TARGET=http://localhost:3000 for a local one. Staging, because
+// production refuses sign-in from any other address than https://mobilens.tech.
+const API_TARGET = process.env.API_TARGET || "https://api-staging.mobilens.tech";
 
 // Backend the built app talks to; set VITE_API_URL to "" when the API is on the same origin.
 const API_URL = process.env.VITE_API_URL ?? "https://api.mobilens.tech";

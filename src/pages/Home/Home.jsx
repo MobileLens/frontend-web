@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getSmartphones, prefetchSmartphone } from "../../api/smartphones";
+import { SEARCH_MAX, getSmartphones, prefetchSmartphone } from "../../api/smartphones";
 import Icon from "../../components/Icon/Icon";
 import { CompareButton, PhoneCard, PhoneGridSkeleton, PhoneImage } from "../../components/PhoneCard/PhoneCard";
 import PhoneRow from "../../components/PhoneRow/PhoneRow";
@@ -127,6 +127,7 @@ function Home() {
             className="home-search-input"
             placeholder="Search by model name, e.g. Galaxy S24"
             aria-label="Search phones by model name"
+            maxLength={SEARCH_MAX}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />

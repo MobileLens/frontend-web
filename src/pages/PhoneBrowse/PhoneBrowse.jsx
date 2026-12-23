@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getBrands } from "../../api/brands";
-import { getCatalogueFacets, peekCatalogueSearch, prefetchSmartphone, searchCatalogue } from "../../api/smartphones";
+import { SEARCH_MAX, getCatalogueFacets, peekCatalogueSearch, prefetchSmartphone, searchCatalogue } from "../../api/smartphones";
 import Icon from "../../components/Icon/Icon";
 import { CompareButton, PhoneCard, PhoneGridSkeleton, PhoneImage } from "../../components/PhoneCard/PhoneCard";
 import { SegmentedSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
@@ -655,7 +655,8 @@ function SearchBar({ initialQuery, onSearch }) {
 function PhoneBrowse() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const query = searchParams.get("q") || "";
+  // Cut to what the API accepts, for a link with a longer text.
+  const query = (searchParams.get("q") || "").slice(0, SEARCH_MAX);
   const sort = searchParams.get("sort") || "name";
   const filterText = searchParams.get("f") || "";
   const filter = useMemo(() => decodeFilter(filterText), [filterText]);

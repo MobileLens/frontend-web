@@ -10,7 +10,9 @@ npm install
 npm run dev
 ```
 
-The dev server proxies `/api` and `/media` to the production backend. To use a local
+The dev server proxies `/api` and `/media` to the staging backend, which accepts sign-in from
+`http://localhost:5173` only (production accepts just `https://mobilens.tech`). Staging has its own accounts
+and data. To use a local
 [backend-api](https://github.com/Mobilens/backend-api) instead:
 
 ```sh
@@ -24,7 +26,7 @@ spec rules, Node's built-in test runner, no extra packages).
 
 | Variable | Used by | Purpose |
 | --- | --- | --- |
-| `API_TARGET` | dev server | Backend the `/api` and `/media` proxy points to |
+| `API_TARGET` | dev server | Backend the `/api` and `/media` proxy points to (default `https://api-staging.mobilens.tech`) |
 | `VITE_API_URL` | build | Backend origin (default `https://api.mobilens.tech`; empty = same origin) |
 | `BASE_PATH` | build | Path the app is served from, `/` on the custom domain, `/<repo>/` on a plain GitHub Pages URL |
 
@@ -40,13 +42,13 @@ spec rules, Node's built-in test runner, no extra packages).
   Password reset at `/forgot-password` and `/reset-password`.
 - **Theme**: auto, light or dark, stored in the browser.
 - **Admin panel** (`/admin_panel`, moderators and admins):
-  - Overview: queues waiting for a moderator (reviews, cameras, gallery photos and videos, phones), statistics,
+  - Overview: queues waiting for a moderator (reviews, cameras, gallery photos, phones), statistics,
     recent bans and hidden reviews.
   - Reviews: publish or return pending reviews; admins restore or delete hidden ones.
-    Admins hide published reviews and delete comments from the review page.
+    Admins hide published reviews and moderators delete comments from the review page.
   - Camera submissions, grouped by phone: approve all, approve (optionally with corrections) or reject one,
     and correct the phone itself.
-  - Photos & videos: verify, delete or correct the details of uploaded samples.
+  - Photos: verify, delete or correct the details of uploaded samples.
   - Phones: add, edit and verify phones, upload images, add/edit/delete cameras and video
     modes, merge duplicates; admins delete phones.
   - Brands: add and edit; admins delete empty brands.

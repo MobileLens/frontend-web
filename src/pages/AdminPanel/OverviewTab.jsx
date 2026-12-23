@@ -7,7 +7,7 @@ import { formatDateTime } from "./adminUtils";
 const QUEUES = [
   ["pendingReviews", "Reviews to verify", "reviews"],
   ["pendingSubmissions", "Cameras to verify", "cameras"],
-  ["pendingMedia", "Photos and videos to verify", "media"],
+  ["pendingPhotos", "Photos to verify", "media"],
   ["unverifiedPhones", "Phones to verify", "phones"],
 ];
 
@@ -51,7 +51,7 @@ export default function OverviewTab({ dashboard, stats, countsError, isAdmin, on
       <Section title="Waiting for you">
         {countsError && (
           <p className="admin-hint admin-section-intro" role="status">
-            Could not count the photos, videos and phones waiting; open their tabs to see them.
+            Could not count the photos and phones waiting; open their tabs to see them.
           </p>
         )}
         <div className="stats-grid">

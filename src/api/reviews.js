@@ -61,11 +61,11 @@ export async function updateReview(reviewId, changes) {
 // Admins can set any status; a moderator can only publish a pending review or return it to
 // its author ("draft"). The author moves it between "draft" and "pending" ("published" too for a
 // reviewer); a review hidden by an administrator can be sent again ("pending"). Returns
-// { ok, status, review }.
-export async function setReviewStatus(reviewId, status) {
+// { ok, status, review }. reason: optional, shown to the author when their review is returned or hidden.
+export async function setReviewStatus(reviewId, status, reason) {
   return apiFetch(`/api/reviews/${encodeURIComponent(reviewId)}`, {
     method: "PATCH",
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, reason }),
   });
 }
 
@@ -97,7 +97,7 @@ export async function addComment(reviewId, content) {
   });
 }
 
-// Comment author or admin.
+// Comment author, moderator or admin.
 export async function deleteComment(commentId) {
   return apiFetch(`/api/reviews/comments/${encodeURIComponent(commentId)}`, { method: "DELETE" });
 }

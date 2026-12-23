@@ -125,3 +125,9 @@ export function captionsInOrder(items) {
   while (captions.length > 0 && captions[captions.length - 1] === null) captions.pop();
   return captions.map((caption) => caption ?? UNKNOWN_SOURCE);
 }
+
+// Why a moderator returned or hid the review. The backend keeps the text after the author sends the review
+// again, so it is only shown while the decision still stands.
+export function decisionReason(review) {
+  return ["draft", "hidden"].includes(review.status) ? review.statusReason?.trim() || null : null;
+}

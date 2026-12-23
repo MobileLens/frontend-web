@@ -182,8 +182,7 @@
   list-style: none;
 }
 
-.review-gallery img,
-.review-gallery video {
+.review-gallery img {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
@@ -330,6 +329,10 @@
   border-style: solid;
   border-color: var(--border-color);
   background-color: var(--surface-muted);
+}
+
+.review-moderation .reason-form {
+  flex-basis: 100%;
 }
 
 .review-author-note {

@@ -6,6 +6,7 @@ import {
   UNKNOWN_SOURCE,
   cameraName,
   captionBlock,
+  decisionReason,
   captionText,
   captionsInOrder,
   splitCaptions,
@@ -116,4 +117,11 @@ test("files without EXIF give nothing", () => {
   assert.equal(readCameraFromExif(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2, 0, 0, 0, 0, 0, 0]).buffer), null);
   assert.equal(readCameraFromExif(new Uint8Array(20).buffer), null);
   assert.equal(readCameraFromExif(new Uint8Array(3).buffer), null);
+});
+
+test("the moderator's reason is shown only while the decision stands", () => {
+  assert.equal(decisionReason({ status: "draft", statusReason: " Add photos " }), "Add photos");
+  assert.equal(decisionReason({ status: "hidden", statusReason: "Spam" }), "Spam");
+  assert.equal(decisionReason({ status: "pending", statusReason: "Add photos" }), null);
+  assert.equal(decisionReason({ status: "draft" }), null);
 });

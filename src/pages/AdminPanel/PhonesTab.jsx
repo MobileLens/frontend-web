@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import Icon from "../../components/Icon/Icon";
-import { createSmartphone, getCatalogue } from "../../api/smartphones";
+import { SEARCH_MAX, createSmartphone, getCatalogue } from "../../api/smartphones";
 import PhoneDetailsForm from "./PhoneDetailsForm";
 import PhoneEditor from "./PhoneEditor";
 import { EmptyNote, LoadState, Pager, ReleaseDate, Section } from "./adminUi";
@@ -85,6 +85,7 @@ export default function PhonesTab({ isAdmin, notify, onChanged }) {
             type="search"
             placeholder="Model, brand or model code…"
             aria-label="Search phones"
+            maxLength={SEARCH_MAX}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />

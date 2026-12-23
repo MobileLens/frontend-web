@@ -120,9 +120,7 @@ function PhotoTile({ photo, index, count, disabled, onMove, onRemove }) {
   return (
     <li className={`editor-photo ${photo.error ? "is-invalid" : ""}`}>
       <div className="editor-photo-picture">
-        {photo.type === "video" ? (
-          <span className="editor-photo-fallback"><Icon name="video" /> Video</span>
-        ) : failed || !photo.previewUrl ? (
+        {failed || !photo.previewUrl ? (
           <span className="editor-photo-fallback"><Icon name="image" /> {photo.name || "Photo"}</span>
         ) : (
           <img src={photo.previewUrl} alt="" onError={() => setFailed(true)} />
@@ -130,7 +128,7 @@ function PhotoTile({ photo, index, count, disabled, onMove, onRemove }) {
         <span className="editor-photo-number">{index + 1}</span>
       </div>
 
-      <p className="editor-photo-caption">{photo.caption || (photo.type === "video" ? "Video" : "No caption")}</p>
+      <p className="editor-photo-caption">{photo.caption || "No caption"}</p>
       {photo.error && <p className="editor-photo-error" role="alert">{photo.error}</p>}
 
       <div className="editor-photo-actions">

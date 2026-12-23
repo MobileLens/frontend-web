@@ -6,7 +6,7 @@ import Icon from "../../components/Icon/Icon";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
 import { formatDate } from "../../utils/format";
-import { withoutCaptions } from "../../utils/reviewCaptions";
+import { decisionReason, withoutCaptions } from "../../utils/reviewCaptions";
 import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
 
@@ -157,6 +157,9 @@ export default function MyReviews() {
                         </>
                       )}
                     </p>
+                    {decisionReason(review) && (
+                      <p className="review-meta"><strong>Moderator&apos;s reason:</strong> {decisionReason(review)}</p>
+                    )}
                     {excerpt && <p className="review-card-excerpt">{excerpt}</p>}
                     <div className="ui-actions review-card-actions">
                       <Link to={`/review/${review.id}/edit`} className="ui-btn ui-btn-small"><Icon name="edit" /> Edit</Link>

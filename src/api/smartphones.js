@@ -3,10 +3,12 @@ import { apiFetch } from "./client";
 
 // The backend caps catalogue pages at 50 phones.
 const MAX_PAGE_SIZE = 50;
+// A longer search text is refused (400 INVALID_FILTER).
+export const SEARCH_MAX = 100;
 
 export async function searchSmartphones(query, limit = MAX_PAGE_SIZE) {
   const data = await apiFetch(
-    `/api/smartphones?q=${encodeURIComponent(query)}&limit=${limit}`
+    `/api/smartphones?q=${encodeURIComponent(query.slice(0, SEARCH_MAX))}&limit=${limit}`
   );
 
   return data.data;
@@ -140,7 +142,7 @@ export async function mergeSmartphones(targetId, sourceId) {
   });
 }
 
-// Admin only. Deletes the phone with its cameras, photos and videos.
+// Admin only. Deletes the phone with its cameras and photos.
 export async function deleteSmartphone(id) {
   return apiFetch(`/api/smartphones/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

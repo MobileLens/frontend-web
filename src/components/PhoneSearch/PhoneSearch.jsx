@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { SEARCH_MAX } from "../../api/smartphones";
 import { usePhoneSearch } from "../../utils/usePhoneSearch";
 import Icon from "../Icon/Icon";
 import { PhoneImage } from "../PhoneCard/PhoneCard";
@@ -34,6 +35,7 @@ export default function PhoneSearch({ excludeIds = [], onPick, placeholder = "Ad
         className="ui-input"
         placeholder={placeholder}
         aria-label={label}
+        maxLength={SEARCH_MAX}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {

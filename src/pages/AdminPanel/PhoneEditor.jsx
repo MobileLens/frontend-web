@@ -3,7 +3,7 @@ import Icon from "../../components/Icon/Icon";
 import { Link } from "react-router-dom";
 import { reviewCamera } from "../../api/admin";
 import { createCamera, deleteCamera, updateCamera } from "../../api/cameras";
-import { deleteSmartphone, getCatalogue, getSmartphoneById, mergeSmartphones, updateSmartphone } from "../../api/smartphones";
+import { SEARCH_MAX, deleteSmartphone, getCatalogue, getSmartphoneById, mergeSmartphones, updateSmartphone } from "../../api/smartphones";
 import { formatVideoMode, round } from "../../utils/format";
 import { formatAperture, formatEquivalentFocal, slotLabel, cameraSlots } from "../../utils/camera";
 import { formatPhotoSizes, singleSizeWarning } from "../../utils/photoResolutions";
@@ -52,7 +52,7 @@ function MergeBox({ phone, onMerged, notify }) {
   async function merge(source) {
     const message =
       `Merge “${phoneName(source)}” into “${phoneName(phone)}”?\n\n` +
-      "Its cameras, photos, videos, reviews, favourites and model codes move here, and the duplicate is deleted. This cannot be undone.";
+      "Its cameras, photos, reviews, favourites and model codes move here, and the duplicate is deleted. This cannot be undone.";
     if (!window.confirm(message)) return;
 
     setBusy(true);
@@ -80,6 +80,7 @@ function MergeBox({ phone, onMerged, notify }) {
           type="search"
           placeholder="Find the duplicate…"
           aria-label="Find the duplicate phone"
+          maxLength={SEARCH_MAX}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -181,12 +182,12 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
   }
 
   function removeCamera(camera, label) {
-    if (!window.confirm(`Delete the ${label} camera with all its sample photos and videos?`)) return;
+    if (!window.confirm(`Delete the ${label} camera with all its sample photos?`)) return;
 
     run(camera.id, async () => {
       try {
         const result = await deleteCamera(camera.id);
-        notify(`Camera deleted (${result.deletedPhotos} photos, ${result.deletedVideos} videos removed).`);
+        notify(`Camera deleted (${result.deletedPhotos} photos removed).`);
         changed();
       } catch (err) {
         notify(errorText(err, "Could not delete the camera."), "error");
@@ -196,7 +197,7 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
 
   function removePhone() {
     const name = phoneName(phone);
-    if (!window.confirm(`Delete ${name} with all its cameras, photos and videos? Reviews only about this phone are deleted too. This cannot be undone.`)) return;
+    if (!window.confirm(`Delete ${name} with all its cameras and photos? Reviews only about this phone are deleted too. This cannot be undone.`)) return;
 
     run("phone", async () => {
       try {
@@ -332,7 +333,7 @@ export default function PhoneEditor({ phoneId, isAdmin, notify, onClose, onChang
       {isAdmin && (
         <Section title="Delete phone">
           <p className="admin-hint admin-section-intro">
-            Removes the phone with its cameras, photos and videos. Comparison reviews stay; reviews only about this phone are deleted.
+            Removes the phone with its cameras and photos. Comparison reviews stay; reviews only about this phone are deleted.
           </p>
           <button type="button" className="ui-btn ui-btn-danger" disabled={isBusy("phone")} onClick={removePhone}>
             <Icon name="trash" /> {isBusy("phone") ? "Deleting…" : `Delete ${phoneName(phone)}`}

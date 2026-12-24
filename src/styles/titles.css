@@ -1,0 +1,46 @@
+/* Krój tytułowy (--font-title) w jednym miejscu; rozmiary i grubości są przy komponentach.
+   Szerszy w nagłówkach i dużych liczbach, węższy w małych nazwach, żeby się nie zawijały. */
+
+/* Nagłówki */
+.page-title,
+.home-title,
+.home-section-title,
+.phone-title,
+.phone-section-title,
+.ui-card-title,
+.auth-title,
+.auth-inbox-title,
+.review-card-title,
+.review-section-title,
+.review-body :is(h1, h2, h3),
+.compare-gallery-title,
+.fp-title,
+.admin-header,
+.admin-section-title,
+.admin-submission-title,
+.forbidden-title,
+/* Duże wartości */
+.spec-value,
+.spec-actual strong,
+.spec-video-line,
+.stat-value,
+.site-footer-stats dd {
+  font-family: var(--font-title);
+  font-stretch: 112%;
+}
+
+/* Nazwy telefonów i aparatów, tytuły wykresów */
+.phone-card-model,
+.release-model,
+.catalog-row-model,
+.compare-phone-model,
+.compare-gallery-phone,
+.compare-chip-name,
+.phone-search-option strong,
+.lens-tab-name,
+.chart-card-title,
+.auth-tagline,
+.admin-camera-card-title {
+  font-family: var(--font-title);
+  font-stretch: 106%;
+}

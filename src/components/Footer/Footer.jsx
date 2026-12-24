@@ -55,8 +55,8 @@ function Footer() {
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div className="site-footer-about">
-          <img className="logo-on-light" src={logo} alt="Mobilens" width="117" height="28" />
-          <img className="logo-on-dark" src={logoInverse} alt="Mobilens" width="117" height="28" />
+          <img className="logo-on-light" src={logo} alt="Mobilens" width="131" height="24" />
+          <img className="logo-on-dark" src={logoInverse} alt="Mobilens" width="131" height="24" />
           <p>A catalogue of smartphone cameras: specs, sample photos, comparisons and reviews.</p>
 
           {stats.length > 0 && (

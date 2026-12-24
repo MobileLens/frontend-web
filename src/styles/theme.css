@@ -33,7 +33,10 @@
   --photo-viewer-bg: #777777;
   --photo-viewer-text: #000000;
 
-  --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter Variable", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Szeroki, mocny krój pasujący do logo, ale spokojniejszy niż jego litery (Anybody).
+     Co go używa: lista w styles/titles.css. Tekst, przyciski i pola zostają przy --font-sans. */
+  --font-title: "Archivo Variable", var(--font-sans);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 

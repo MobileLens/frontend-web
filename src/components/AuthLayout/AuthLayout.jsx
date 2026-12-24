@@ -16,9 +16,9 @@ export default function AuthLayout({ title, subtitle, children }) {
     <main className="auth-shell">
       <aside className="auth-brand">
         <div className="auth-brand-mark">
-          <img className="auth-lens" src={logoInverse} alt="" width="232" height="232" />
+          <img className="auth-lens" src={logoInverse} alt="" width="160" height="160" />
         </div>
-        <img className="auth-wordmark" src={logoInverse} alt="Mobilens" width="736" height="232" />
+        <img className="auth-wordmark" src={logoInverse} alt="Mobilens" width="714" height="160" />
         <p className="auth-tagline">Every phone camera, measured and compared.</p>
         <ul className="auth-perks">
           {PERKS.map((perk) => (

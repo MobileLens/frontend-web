@@ -63,8 +63,10 @@ spec rules, Node's built-in test runner, no extra packages).
 Colours live in `src/styles/theme.css` (light and dark), taken from the
 [brand-assets](https://github.com/Mobilens/brand-assets) palette: black and white, with red only
 for errors and destructive actions. Shared buttons, inputs and cards are in `src/styles/shared.css`.
+Text is set in Inter (`--font-sans`). Headings, phone names and large spec values use Archivo, slightly widened to go
+with the logo (`--font-title`); `src/styles/titles.css` lists everything that does. Both fonts are served by the site itself.
 The logo (`src/assets/brand/`), favicons, app icons and web manifest (`public/`) are copied from
-brand-assets.
+brand-assets. The backend's e-mails load `public/email-logo.png`, so keep its address.
 
 ## Deployment
 

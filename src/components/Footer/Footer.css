@@ -17,7 +17,7 @@
 }
 
 .site-footer-about img {
-  height: 1.6rem;
+  height: 1.4rem;
   width: auto;
 }
 
@@ -89,6 +89,12 @@
   margin: 2.5rem auto 0;
   padding-top: 1.25rem;
   border-top: 1px solid var(--border-color);
+}
+
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
 }
 
 .site-footer-settings {

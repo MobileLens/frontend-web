@@ -40,6 +40,9 @@ spec rules, Node's built-in test runner, no extra packages).
 - **Reviews** (`/phone/:id/reviews`, `/review/:id`): likes and comments.
 - **Account** (`/account`): username, e-mail, password, reviewer invitation, data export, deletion.
   Password reset at `/forgot-password` and `/reset-password`.
+- **Terms, privacy policy and account deletion** (`/terms`, `/privacy`, `/delete-account`, for the mobile apps and stores too): English and Polish, by the
+  browser's language or `?lang=`. The texts are the Markdown files in `src/legal/`. While one has a
+  [placeholder] or a draft note, `LEGAL_DRAFT` has to be true, which hides them from search engines (tests check this).
 - **Theme**: auto, light or dark, stored in the browser.
 - **Admin panel** (`/admin_panel`, moderators and admins):
   - Overview: queues waiting for a moderator (reviews, cameras, gallery photos, phones), statistics,
@@ -60,8 +63,10 @@ spec rules, Node's built-in test runner, no extra packages).
 Colours live in `src/styles/theme.css` (light and dark), taken from the
 [brand-assets](https://github.com/Mobilens/brand-assets) palette: black and white, with red only
 for errors and destructive actions. Shared buttons, inputs and cards are in `src/styles/shared.css`.
+Text is set in Inter (`--font-sans`). Headings, phone names and large spec values use Archivo, slightly widened to go
+with the logo (`--font-title`); `src/styles/titles.css` lists everything that does. Both fonts are served by the site itself.
 The logo (`src/assets/brand/`), favicons, app icons and web manifest (`public/`) are copied from
-brand-assets.
+brand-assets. The backend's e-mails load `public/email-logo.png`, so keep its address.
 
 ## Deployment
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cameraToForm, formToCamera, formatCropFactor, toNumber } from "./cameraSpec.js";
+import { cameraToForm, equivalentInUse, equivalentSource, formToCamera, formatCropFactor, isEquivalentApproximate, toNumber } from "./cameraSpec.js";
 
 const XIAOMI_12 = {
   type: "wide", facing: "back", focalLengthMm: 5.6, aperture: 1.88, cropFactor: 6.1, pixelPitchUm: 1,
@@ -70,20 +70,74 @@ test("only the edited fields are sent, null for a cleared one", () => {
   assert.deepEqual(formToCamera(form, RICH).spec, { aperture: 1.9, pixelPitchUm: null, note: "New" });
 });
 
-test("crop factor, pixel pitch and sensor MP may be unknown", () => {
+test("the equivalent, pixel pitch and sensor MP may be unknown", () => {
   const unknown = { ...XIAOMI_12, cropFactor: null, cropFactorSource: "unknown", pixelPitchUm: null, resolutionMp: null, photoResolutionsMp: [] };
   const { spec, error } = formToCamera(cameraToForm(unknown));
   assert.equal(error, undefined);
-  assert.deepEqual([spec.cropFactor, spec.pixelPitchUm, spec.resolutionMp], [null, null, null]);
+  assert.deepEqual([spec.equivalentFocalLengthMm, spec.pixelPitchUm, spec.resolutionMp], [null, null, null]);
 });
 
-test("a calculated or estimated crop factor is never sent as a reported one", () => {
-  assert.equal(cameraToForm(RICH).cropFactor, "3.6");
-  assert.equal(cameraToForm({ ...RICH, cropFactorReported: null, cropFactorSource: "estimated" }).cropFactor, "");
-  assert.equal(cameraToForm({ ...XIAOMI_12, cropFactorReported: null, cropFactorSource: "legacy" }).cropFactor, "6.1");
+test("the effective crop factor is shown with its source", () => {
   assert.equal(formatCropFactor(RICH), "3.54 (calculated)");
   assert.equal(formatCropFactor(XIAOMI_12), "6.1");
   assert.equal(formatCropFactor({ cropFactor: null }), null);
+});
+
+// 35 mm equivalents as the API answers: the effective value, whoever or whatever it comes from.
+const ESTIMATED = {
+  ...RICH, cropFactor: 4.2359, cropFactorReported: null, cropFactorSource: "estimated",
+  equivalentFocalLengthMm: 23.721, equivalentFocalLengthSource: "sensor_dimensions", equivalenceIsApproximate: true,
+};
+const SUPPLIED = {
+  ...ESTIMATED, cropFactor: 24 / 5.6, cropFactorSource: "reported",
+  equivalentFocalLengthMm: 24, equivalentFocalLengthSource: "exif", equivalenceIsApproximate: false,
+};
+
+test("the crop factor is never sent: the backend ignores it", () => {
+  assert.equal("cropFactor" in formToCamera(cameraToForm(XIAOMI_12)).spec, false);
+  assert.equal("cropFactor" in cameraToForm(RICH), false);
+});
+
+test("only a supplied equivalent fills the form, never one worked out", () => {
+  assert.equal(cameraToForm(SUPPLIED).equivalentFocalLengthMm, "24");
+  for (const source of ["sensor_dimensions", "sensor_estimate", "unknown", undefined]) {
+    assert.equal(cameraToForm({ ...ESTIMATED, equivalentFocalLengthSource: source }).equivalentFocalLengthMm, "", source);
+  }
+  for (const camera of [ESTIMATED, SUPPLIED]) assert.deepEqual(formToCamera(cameraToForm(camera), camera), { spec: {} });
+});
+
+test("an entered equivalent is sent alone, so the backend records the moderator as its source", () => {
+  const entered = (camera, text) => formToCamera({ ...cameraToForm(camera), equivalentFocalLengthMm: text }, camera);
+  assert.deepEqual(entered(ESTIMATED, "24"), { spec: { equivalentFocalLengthMm: 24 } });
+  assert.deepEqual(entered(ESTIMATED, "23.721"), { spec: { equivalentFocalLengthMm: 23.721 } }); // the estimate, now confirmed
+  assert.deepEqual(entered(SUPPLIED, "23"), { spec: { equivalentFocalLengthMm: 23 } });
+  assert.deepEqual(entered(SUPPLIED, ""), { spec: { equivalentFocalLengthMm: null } }); // back to the estimate
+  assert.match(entered(ESTIMATED, "24 mm").error, /must be a number/);
+});
+
+test("the source of the equivalent in words", () => {
+  assert.equal(equivalentSource(SUPPLIED), "photo EXIF");
+  assert.equal(equivalentSource({ equivalentFocalLengthSource: "manufacturer" }), "manufacturer");
+  assert.equal(equivalentSource({ equivalentFocalLengthSource: "moderator" }), "moderator");
+  assert.equal(equivalentSource(ESTIMATED), "worked out from sensor size");
+  assert.equal(equivalentSource({ equivalentFocalLengthSource: "sensor_estimate" }), "estimated from pixel pitch");
+  assert.equal(equivalentSource({ equivalentFocalLengthSource: "unknown" }), null);
+  assert.equal(equivalentSource(XIAOMI_12), null);
+});
+
+test("the equivalent in use, with its source", () => {
+  assert.equal(equivalentInUse(ESTIMATED), "≈24 mm, worked out from sensor size");
+  assert.equal(equivalentInUse(SUPPLIED), "24 mm, photo EXIF");
+  assert.equal(equivalentInUse(XIAOMI_12), "34 mm"); // an older backend gives no source
+  assert.equal(equivalentInUse({ focalLengthMm: 5.6, cropFactor: null }), null);
+  assert.equal(equivalentInUse(undefined), null); // a new camera
+});
+
+test("an approximate equivalent needs a decision; a supplied or unknown one doesn't", () => {
+  assert.equal(isEquivalentApproximate(ESTIMATED), true);
+  assert.equal(isEquivalentApproximate(SUPPLIED), false);
+  assert.equal(isEquivalentApproximate({ cropFactorSource: "estimated" }), true); // without the newer field
+  assert.equal(isEquivalentApproximate({ cropFactor: null, cropFactorSource: "unknown", equivalenceIsApproximate: false }), false);
 });
 
 test("editing the sizes keeps the details of the remaining photo modes", () => {

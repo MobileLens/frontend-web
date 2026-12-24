@@ -36,7 +36,7 @@ function Register() {
     const problem = passwordProblem(password);
     if (problem) return problem;
     if (password !== confirmPassword) return "Passwords do not match.";
-    if (!acceptTerms) return "You must accept the Terms of Service.";
+    if (!acceptTerms) return "To create an account, confirm your age and accept the terms.";
     return "";
   }
 
@@ -148,9 +148,15 @@ function Register() {
               onChange={(event) => setAcceptTerms(event.target.checked)}
             />
             <label htmlFor="terms" className="auth-checkbox-label">
-              I accept the Terms of Service
+              I&apos;m at least 16 and accept the{" "}
+              <Link to="/terms" target="_blank" className="auth-link-btn">Terms of Service</Link>
             </label>
           </div>
+          {/* New tabs, so what's typed in the form isn't lost. */}
+          <p className="auth-legal-note">
+            See how we use your data in the{" "}
+            <Link to="/privacy" target="_blank" className="auth-link-btn">Privacy Policy</Link>.
+          </p>
 
           {error && <p role="alert" className="auth-error">{error}</p>}
 

@@ -9,7 +9,7 @@ import {
   TEXT_FIELDS,
   cameraToForm,
   emptyCameraForm,
-  formatCropFactor,
+  equivalentInUse,
   formToCamera,
   toNumber,
 } from "./cameraSpec";
@@ -71,6 +71,8 @@ export default function CameraForm({ camera, submitLabel, onSubmit, onCancel }) 
   // Read as on submit (toNumber), so the photo-size editor and the saved value never disagree.
   const sensorMp = toNumber(form.resolutionMp);
 
+  const inUse = equivalentInUse(camera);
+
   const numberInput = (key, hint) => (
     <input
       className="ui-input"
@@ -117,7 +119,7 @@ export default function CameraForm({ camera, submitLabel, onSubmit, onCancel }) 
           <Field
             key={key}
             label={label}
-            hint={key === "cropFactor" && formatCropFactor(camera) ? `In use now: ${formatCropFactor(camera)}` : undefined}
+            hint={key === "equivalentFocalLengthMm" && inUse ? `In use now: ${inUse}` : undefined}
           >
             {numberInput(key, hint)}
           </Field>

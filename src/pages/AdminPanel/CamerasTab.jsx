@@ -15,7 +15,7 @@ import {
 } from "../../utils/camera";
 import { formatPhotoSizes, singleSizeWarning } from "../../utils/photoResolutions";
 import CameraForm from "./CameraForm";
-import { formatCropFactor } from "./cameraSpec";
+import { equivalentSource, formatCropFactor, isEquivalentApproximate } from "./cameraSpec";
 import { SingleSizeWarning } from "./PhotoSizesEditor";
 import PhoneDetailsForm from "./PhoneDetailsForm";
 import { EmptyNote, LoadState, Section } from "./adminUi";
@@ -90,6 +90,9 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
   const [editingId, setEditingId] = useState(null);
   const [rejectingId, setRejectingId] = useState(null);
   const [busy, setBusy] = useState(false);
+  // An equivalent that was only worked out needs a look, so those cameras are approved one by one.
+  const ready = group.cameras.filter((camera) => !isEquivalentApproximate(camera));
+  const approximateCount = group.cameras.length - ready.length;
 
   async function quickDecide(camera, status, reason) {
     setBusy(true);
@@ -111,7 +114,7 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
     let dropped = 0;
     const failures = [];
 
-    for (const camera of group.cameras) {
+    for (const camera of ready) {
       try {
         await reviewCamera(camera.id, "approved");
         onDropped(camera.id, false);
@@ -131,7 +134,7 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
     if (dropped > 0) onChanged();
 
     if (failures.length > 0) {
-      notify(`Approved ${approved} of ${group.cameras.length}. ${failures.join(" ")}`, "error");
+      notify(`Approved ${approved} of ${ready.length}. ${failures.join(" ")}`, "error");
     } else {
       notify(`Approved ${approved} ${approved === 1 ? "camera" : "cameras"} of ${phoneName(group.phone)}.`);
     }
@@ -152,6 +155,7 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
             </h3>
             <span className="admin-meta">
               {group.cameras.length} {group.cameras.length === 1 ? "camera" : "cameras"} waiting
+              {approximateCount > 0 && ` · ${approximateCount} with an approximate equivalent, to approve one by one`}
             </span>
           </div>
         </div>
@@ -164,11 +168,11 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
           <button
             type="button"
             className="ui-btn ui-btn-small ui-btn-primary"
-            disabled={busy || editingId !== null}
+            disabled={busy || editingId !== null || ready.length === 0}
             title={editingId !== null ? "Finish or cancel the camera you are editing first." : undefined}
             onClick={approveAll}
           >
-            <Icon name="check" /> {busy ? "Working…" : `Approve all (${group.cameras.length})`}
+            <Icon name="check" /> {busy ? "Working…" : approximateCount > 0 ? `Approve the rest (${ready.length})` : `Approve all (${ready.length})`}
           </button>
         </div>
       </header>
@@ -188,6 +192,7 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
       <div className="admin-cameras-grid">
         {group.cameras.map((camera) => {
           const samples = sampleSummary(camera.samples);
+          const approximate = isEquivalentApproximate(camera);
 
           if (editingId === camera.id) {
             return (
@@ -225,11 +230,18 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
                     {camera.aperture && withEquivalent(formatEquivalentAperture(camera), formatAperture(camera))}
                   </Spec>
                   <Spec label="Stabilisation">{OIS_LABELS[camera.ois]}</Spec>
+                  <Spec label="Equivalent from">{equivalentSource(camera)}</Spec>
                   <Spec label="Crop factor">{formatCropFactor(camera)}</Spec>
                   <Spec label="Video">
                     {camera.videoModes?.length ? camera.videoModes.map(formatVideoMode).join(", ") : null}
                   </Spec>
                 </div>
+
+                {approximate && (
+                  <p className="admin-meta admin-warning">
+                    The 35 mm equivalent is approximate. If you know the real one, enter it with “Edit &amp; approve”.
+                  </p>
+                )}
 
                 {samples && (
                   <p className={`admin-meta ${camera.samples.satisfied ? "" : "admin-warning"}`}>{samples}</p>
@@ -243,7 +255,7 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
 
               <div className="ui-actions">
                 <button type="button" className="ui-btn ui-btn-small ui-btn-primary" disabled={busy} onClick={() => quickDecide(camera, "approved")}>
-                  <Icon name="check" /> Approve
+                  <Icon name="check" /> {approximate ? "Approve with ≈" : "Approve"}
                 </button>
                 <button type="button" className="ui-btn ui-btn-small" disabled={busy} onClick={() => setEditingId(camera.id)}>
                   <Icon name="edit" /> Edit &amp; approve

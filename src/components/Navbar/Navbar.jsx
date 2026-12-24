@@ -30,8 +30,8 @@ function Navbar() {
   return (
     <nav className="navbar">
       <Link to="/" className="navbar-brand" aria-label="Mobilens home">
-        <img className="logo-on-light" src={logo} alt="" width="117" height="28" />
-        <img className="logo-on-dark" src={logoInverse} alt="" width="117" height="28" />
+        <img className="logo-on-light" src={logo} alt="" width="131" height="24" />
+        <img className="logo-on-dark" src={logoInverse} alt="" width="131" height="24" />
       </Link>
 
       <div className="navbar-links">

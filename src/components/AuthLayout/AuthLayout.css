@@ -34,17 +34,17 @@
 
 .auth-brand-mark {
   position: relative;
-  width: 10.5rem;
-  height: 10.5rem;
-  /* Plik ma margines wokół obiektywu: pierścień zaczyna się ok. 15% od krawędzi */
-  margin: 0 0 1.25rem -1.6rem;
+  width: 8.75rem;
+  height: 8.75rem;
+  /* Plik ma margines wokół obiektywu: pierścień zaczyna się 10% od krawędzi */
+  margin: 0.9rem 0 2.1rem -0.875rem;
 }
 
 /* Pierścienie wokół obiektywu, wygaszane ku krawędziom */
 .auth-brand-mark::before {
   content: "";
   position: absolute;
-  inset: -85%;
+  inset: -112%;
   border-radius: 50%;
   background: repeating-radial-gradient(circle, transparent 0 1.6rem, rgba(255, 255, 255, 0.07) 1.6rem calc(1.6rem + 1px));
   -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%);
@@ -67,10 +67,10 @@
 .auth-wordmark {
   position: relative;
   display: block;
-  width: min(calc(2.6rem * 736 / 232), 100%);
+  width: min(calc(1.9rem * 714 / 160), 100%);
   height: auto;
-  aspect-ratio: 736 / 232;
-  margin-left: -0.35rem;
+  aspect-ratio: 714 / 160;
+  margin-left: -0.26rem;
   object-fit: cover;
   object-position: 100% 50%;
 }
@@ -169,19 +169,19 @@
 
   .auth-brand-mark {
     grid-row: span 2;
-    width: 5.75rem;
-    height: 5.75rem;
-    margin: -0.6rem -0.4rem -0.6rem -0.9rem;
+    width: 4.75rem;
+    height: 4.75rem;
+    margin: -0.1rem 0.1rem -0.1rem -0.4rem;
   }
 
   .auth-brand-mark::before {
-    inset: -60%;
+    inset: -83%;
     background: repeating-radial-gradient(circle, transparent 0 0.9rem, rgba(255, 255, 255, 0.07) 0.9rem calc(0.9rem + 1px));
   }
 
   .auth-wordmark {
-    width: min(calc(1.9rem * 736 / 232), 100%);
-    margin-left: -0.25rem;
+    width: min(calc(1.4rem * 714 / 160), 100%);
+    margin-left: -0.19rem;
   }
 
   .auth-tagline {

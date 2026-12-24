@@ -582,15 +582,12 @@
 
 .fp-toggle input:checked::after {
   background-color: var(--card-bg);
+  transform: translateX(0.85rem);
 }
 
 .fp-toggle input:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
-}
-
-.fp-toggle input:checked::after {
-  transform: translateX(0.85rem);
 }
 
 /* Sections fold under their title; the body slides open with the grid-rows trick */

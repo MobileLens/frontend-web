@@ -5,9 +5,7 @@ import ChartCard from "../../components/CameraCharts/ChartCard";
 import SensorScale from "../../components/CameraCharts/SensorScale";
 import { buildApertureChart, hasKnownSensorSize } from "../../utils/cameraCharts";
 import { compareSlots, slotLabel } from "../../utils/camera";
-import { equivalentFocal } from "../../utils/format";
-
-const phoneName = (phone) => [phone.brandName, phone.modelName].filter(Boolean).join(" ");
+import { equivalentFocal, phoneName } from "../../utils/format";
 
 // The comparison's charts, as in the Android app: every rear lens on one focal length × aperture
 // chart, and the sensors of one lens role (Wide, Telephoto…) to scale, with a Same framing view.

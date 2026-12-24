@@ -32,7 +32,7 @@ import {
   largestPhotoMp,
   slotLabel,
 } from "../../utils/camera";
-import { OIS_LABELS, formatReleaseDate, round } from "../../utils/format";
+import { OIS_LABELS, formatReleaseDate, phoneName, round } from "../../utils/format";
 import { photoSizesSummary } from "../../utils/photoResolutions";
 import { loadError } from "../../utils/requestErrors";
 import { formatSensorModel } from "../../utils/sensorModel";
@@ -155,7 +155,7 @@ function Compare() {
           // list with nothing on the page to remove them by.
           const gone = forgetMissingComparePhones(phoneIds, data.map((phone) => phone.id));
           if (gone.length > 0) {
-            const names = gone.map((phone) => [phone.brandName, phone.modelName].filter(Boolean).join(" ") || "A phone");
+            const names = gone.map((phone) => phoneName(phone) || "A phone");
             setNotice(`${names.join(", ")} ${gone.length === 1 ? "is" : "are"} no longer in the catalogue and ${gone.length === 1 ? "was" : "were"} removed from the comparison.`);
           }
         }
@@ -204,7 +204,7 @@ function Compare() {
     const before = getComparePhones();
     const removed = before.find((phone) => phone.id === phoneId);
     removePhoneFromCompare(phoneId);
-    setUndo({ list: before, text: `Removed ${[removed?.brandName, removed?.modelName].filter(Boolean).join(" ") || "the phone"}.` });
+    setUndo({ list: before, text: `Removed ${(removed && phoneName(removed)) || "the phone"}.` });
   }
 
   function handleClear() {

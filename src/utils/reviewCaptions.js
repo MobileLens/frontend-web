@@ -126,6 +126,13 @@ export function captionsInOrder(items) {
   return captions.map((caption) => caption ?? UNKNOWN_SOURCE);
 }
 
+export const REVIEW_STATUS_LABELS = {
+  draft: "Draft",
+  pending: "Waiting for verification",
+  published: "Published",
+  hidden: "Hidden by an administrator",
+};
+
 // Why a moderator returned or hid the review. The backend keeps the text after the author sends the review
 // again, so it is only shown while the decision still stands.
 export function decisionReason(review) {

@@ -33,3 +33,8 @@ export function removeToken() {
 export function isLoggedIn() {
   return Boolean(getToken());
 }
+
+// Where to go after signing in: the page that asked for it, but only a path on this site, never "//other.site".
+export function returnPath(from) {
+  return typeof from === "string" && from.startsWith("/") && !from.startsWith("//") ? from : "/";
+}

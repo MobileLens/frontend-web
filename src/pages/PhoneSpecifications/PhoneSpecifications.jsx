@@ -311,14 +311,14 @@ function PhoneDetails({ phoneId }) {
 
   // Published reviews mentioning the phone, comparison ones included: the same request as the
   // reviews page's, so opening it next is instant. null while loading or when it failed.
-  const [reviewCount, setReviewCount] = useState({ phoneId: null, count: null });
+  const [reviewCount, setReviewCount] = useState(null);
 
   useEffect(() => {
     let ignore = false;
 
     getReviewsBySmartphoneId(phoneId).then(
       (reviews) => {
-        if (!ignore) setReviewCount({ phoneId, count: reviews.length });
+        if (!ignore) setReviewCount(reviews.length);
       },
       (err) => console.error(err),
     );
@@ -327,8 +327,6 @@ function PhoneDetails({ phoneId }) {
       ignore = true;
     };
   }, [phoneId]);
-
-  const reviews = reviewCount.phoneId === phoneId ? reviewCount.count : null;
 
   // For the compare picker's "Recently viewed" tab.
   useEffect(() => {
@@ -424,11 +422,11 @@ function PhoneDetails({ phoneId }) {
               <Link
                 to={`/phone/${phoneId}/reviews`}
                 className="ui-btn"
-                aria-label={reviews > 0 ? `Reviews: ${reviews} published` : undefined}
+                aria-label={reviewCount > 0 ? `Reviews: ${reviewCount} published` : undefined}
               >
                 <Icon name="comment" />
-                {reviews === 0 ? "No reviews yet" : "Reviews"}
-                {reviews > 0 && <span className="phone-review-count">{reviews}</span>}
+                {reviewCount === 0 ? "No reviews yet" : "Reviews"}
+                {reviewCount > 0 && <span className="phone-review-count">{reviewCount}</span>}
               </Link>
 
               <ContentMenu actions={PHONE_ACTIONS} target={{ type: "phone", id: phoneId }} buttonClass="ui-btn" />

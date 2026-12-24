@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { formatDate as formatDateOrNull, formatDateTime as formatDateTimeOrNull } from "../../utils/format";
+import { formatDate as formatDateOrNull, formatDateTime as formatDateTimeOrNull, phoneName as knownPhoneName } from "../../utils/format";
 
 export const ROLES = ["user", "reviewer", "moderator", "admin"];
 
@@ -25,7 +25,7 @@ export function verifiedText(phone) {
 }
 
 export function phoneName(phone) {
-  return phone ? [phone.brandName, phone.modelName].filter(Boolean).join(" ") : "Unknown phone";
+  return phone ? knownPhoneName(phone) : "Unknown phone";
 }
 
 // The backend's message when it sent one, otherwise the fallback.

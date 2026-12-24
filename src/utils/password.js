@@ -3,7 +3,7 @@
 const SPECIAL_CHARACTERS = "!@#$%^&*()_+-=[]{};':\"\\|,.<>/?";
 
 export const PASSWORD_MIN = 8;
-export const PASSWORD_MAX = 128;
+const PASSWORD_MAX = 128;
 
 export const PASSWORD_RULES = [
   { label: `At least ${PASSWORD_MIN} characters`, test: (password) => password.length >= PASSWORD_MIN },

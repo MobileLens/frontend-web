@@ -1,29 +1,21 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { deleteReview, getMyReviews } from "../../api/reviews";
 import Icon from "../../components/Icon/Icon";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
-import { formatDate } from "../../utils/format";
+import { formatDate, phoneName } from "../../utils/format";
 import { loadError } from "../../utils/requestErrors";
-import { decisionReason, withoutCaptions } from "../../utils/reviewCaptions";
+import { REVIEW_STATUS_LABELS, decisionReason, withoutCaptions } from "../../utils/reviewCaptions";
+import { useNavigationNotice } from "../../utils/useNavigationNotice";
 import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
 
 const PAGE_SIZE = 20;
 
-const STATUS_LABELS = {
-  draft: "Draft",
-  pending: "Waiting for verification",
-  published: "Published",
-  hidden: "Hidden by an administrator",
-};
-
 // The signed-in user's reviews in every status, to open, edit or delete them.
 export default function MyReviews() {
-  const location = useLocation();
-  const navigate = useNavigate();
   const { currentUser, loading: authLoading } = useAuth();
   const userId = currentUser?.id;
 
@@ -33,13 +25,10 @@ export default function MyReviews() {
   const [request, setRequest] = useState({ page: 1, append: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState(location.state?.notice || "");
   const [deleting, setDeleting] = useState(null);
 
-  // The message from the review page is shown once: a reload doesn't bring it back.
-  useEffect(() => {
-    if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, location.pathname, navigate]);
+  // Set by the review page after a review was deleted there.
+  const [notice, setNotice] = useNavigationNotice();
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -144,12 +133,12 @@ export default function MyReviews() {
                 <li key={review.id} className="review-card review-card-own">
                   {review.coverUrl && <img className="review-card-cover" src={review.coverUrl} alt="" loading="lazy" />}
                   <div className="review-card-body">
-                    <span className={`ui-badge review-status review-status-${review.status}`}>{STATUS_LABELS[review.status]}</span>
+                    <span className={`ui-badge review-status review-status-${review.status}`}>{REVIEW_STATUS_LABELS[review.status]}</span>
                     <h2 className="review-card-title">
                       <Link to={`/review/${review.id}`} className="review-card-link">{review.title}</Link>
                     </h2>
                     <p className="review-meta">
-                      {(review.phones || []).map((phone) => [phone.brandName, phone.modelName].filter(Boolean).join(" ")).join(" vs ")}
+                      {(review.phones || []).map(phoneName).join(" vs ")}
                       {updatedAt && ` · ${updatedAt}`}
                       {review.status === "published" && (
                         <>

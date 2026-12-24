@@ -46,9 +46,9 @@ export function VideoLines({ modes }) {
   );
 }
 
-function Tile({ icon, title, value, caption, actual, detail, wide, children }) {
+function Tile({ icon, title, value, caption, actual, detail, children }) {
   return (
-    <div className={`spec-tile ${wide ? "is-wide" : ""}`}>
+    <div className="spec-tile">
       <div className="spec-tile-title">
         <Icon name={icon} />
         <span>{title}</span>
@@ -152,7 +152,7 @@ export default function CameraSpecs({ camera, cameras = [], lensLabel }) {
       </section>
 
       <div className="spec-grid">
-        <Tile icon="video" title="Video" wide>
+        <Tile icon="video" title="Video">
           <VideoLines modes={camera.videoModes} />
         </Tile>
       </div>

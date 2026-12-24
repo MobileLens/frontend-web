@@ -7,7 +7,7 @@ const DEFAULT_ASPECT_RATIO = 4 / 3;
 const PHOTO_MP_TOLERANCE = 0.05;
 
 /** A 1"-type sensor (3:2, Sony IMX989 / RX100 class), the reference box of the size diagram. */
-export const ONE_INCH_SENSOR = { width: 13.2, height: 8.8 };
+const ONE_INCH_SENSOR = { width: 13.2, height: 8.8 };
 
 const positive = (value) => typeof value === "number" && Number.isFinite(value) && value > 0;
 
@@ -23,7 +23,7 @@ export function equivalentFocalSpan(camera) {
 }
 
 /** { wide, narrow } f-numbers; narrow only for a variable aperture. */
-export function equivalentApertureSpan(camera) {
+function equivalentApertureSpan(camera) {
   if (!positive(camera?.aperture) || !positive(camera?.cropFactor)) return null;
   const wide = camera.aperture * camera.cropFactor;
   const narrow = camera.variableAperture && positive(camera.apertureNarrow) ? camera.apertureNarrow * camera.cropFactor : null;
@@ -33,8 +33,8 @@ export function equivalentApertureSpan(camera) {
 // ---------------------------------------------------------------------------------------------
 // Focal length × aperture chart
 
-export const FOCAL_TICKS = [12.5, 25, 50, 100, 200];
-export const APERTURE_TICKS = [0.5, 0.7, 1, 1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22, 32, 45, 64, 90, 128, 180, 256];
+const FOCAL_TICKS = [12.5, 25, 50, 100, 200];
+const APERTURE_TICKS = [0.5, 0.7, 1, 1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22, 32, 45, 64, 90, 128, 180, 256];
 
 const FOCAL_LOWER = 12.5;
 const FOCAL_UPPER = 300;
@@ -283,7 +283,7 @@ export function hasKnownSensorSize(camera) {
 // Same framing: every lens compared as if it took the same picture as the longest one
 
 /** A crop is applied from this factor on. */
-export const MINIMUM_CROP = 1.05;
+const MINIMUM_CROP = 1.05;
 
 /** The equivalent focal range in whole millimetres, as displayed. */
 export function framingRange(camera) {
@@ -294,7 +294,7 @@ export function framingRange(camera) {
   return { short, long: Math.max(Math.round(span.long ?? span.short), short) };
 }
 
-export function framingTarget(ranges) {
+function framingTarget(ranges) {
   const longs = ranges.filter(Boolean).map((range) => range.long);
   return longs.length ? Math.max(...longs) : null;
 }

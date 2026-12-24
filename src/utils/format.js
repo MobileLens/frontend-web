@@ -56,6 +56,11 @@ export function phoneViews(phone, sort) {
     : formatViews(phone.viewCount);
 }
 
+// "Apple iPhone 16", or only the part that is known.
+export function phoneName(phone) {
+  return [phone.brandName, phone.modelName].filter(Boolean).join(" ");
+}
+
 export function round(value, digits = 1) {
   return Math.round(value * 10 ** digits) / 10 ** digits;
 }
@@ -65,8 +70,8 @@ export function formatVideoMode(mode) {
 }
 
 // Full-frame equivalent focal length, rounded to whole millimetres.
-export function equivalentFocal(camera, focal = camera.focalLengthMm) {
-  return focal && camera.cropFactor ? Math.round(focal * camera.cropFactor) : null;
+export function equivalentFocal(camera) {
+  return camera.focalLengthMm && camera.cropFactor ? Math.round(camera.focalLengthMm * camera.cropFactor) : null;
 }
 
 export const OIS_LABELS = {

@@ -10,7 +10,6 @@
   --series-3: #f47230;
   --series-4: #00b894;
   --chart-grid: rgba(0, 0, 0, 0.08);
-  --chart-stage: var(--surface-muted);
 }
 
 :root[data-theme="dark"] {

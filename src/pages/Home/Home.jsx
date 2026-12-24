@@ -158,11 +158,11 @@ function Home() {
         {catalogLoading && <PhoneGridSkeleton count={SKELETON_CARDS} />}
 
         {catalogError && (
-          <p className="home-status home-status-error">{catalogError}</p>
+          <p className="page-status page-status-error">{catalogError}</p>
         )}
 
         {catalogLoaded && trending.length === 0 && (
-          <p className="home-status">No phones yet.</p>
+          <p className="page-status">No phones yet.</p>
         )}
 
         {trending.length > 0 && (
@@ -195,11 +195,11 @@ function Home() {
         {catalogLoading && <ReleasesSkeleton />}
 
         {catalogError && (
-          <p className="home-status home-status-error">{catalogError}</p>
+          <p className="page-status page-status-error">{catalogError}</p>
         )}
 
         {catalogLoaded && newReleases.length === 0 && (
-          <p className="home-status">No release dates yet.</p>
+          <p className="page-status">No release dates yet.</p>
         )}
 
         {newReleases.length > 0 && (

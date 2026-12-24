@@ -51,7 +51,7 @@ export function StatCard({ title, value }) {
 }
 
 // columns: [{ key, label, render?(row) }]
-export function DataTable({ columns, rows, emptyMessage, rowKey = (row) => row.id }) {
+export function DataTable({ columns, rows, emptyMessage }) {
   if (!rows || rows.length === 0) {
     return <EmptyNote>{emptyMessage}</EmptyNote>;
   }
@@ -68,7 +68,7 @@ export function DataTable({ columns, rows, emptyMessage, rowKey = (row) => row.i
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)}>
+            <tr key={row.id}>
               {columns.map((column) => (
                 <td key={column.key}>
                   {column.render ? column.render(row) : (row[column.key] ?? "—")}

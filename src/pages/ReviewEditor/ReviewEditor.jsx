@@ -18,9 +18,10 @@ import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import PhoneSearch, { PhoneThumb } from "../../components/PhoneSearch/PhoneSearch";
 import { useAuth } from "../../context/useAuth";
 import { readCameraFromExif } from "../../utils/exif";
+import { phoneName } from "../../utils/format";
 import { toggleInline, toggleLinePrefix } from "../../utils/markdownEdit";
 import { loadError as loadErrorText } from "../../utils/requestErrors";
-import { captionText } from "../../utils/reviewCaptions";
+import { REVIEW_STATUS_LABELS, captionText } from "../../utils/reviewCaptions";
 import {
   addPhotos,
   canPublishReviews,
@@ -35,17 +36,10 @@ import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
 import "./ReviewEditor.css";
 
-const STATUS_LABELS = {
-  draft: "Draft",
-  pending: "Waiting for verification",
-  published: "Published",
-  hidden: "Hidden by an administrator",
-};
-
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "image/avif"];
 const PHOTO_EXTENSIONS = /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i;
 const ACCEPT = [...PHOTO_TYPES, ".heic", ".heif"].join(",");
-// EXIF sits at the start of JPEG and PNG files; WebP keeps it after the image, so it's read whole.
+// EXIF sits at the start of a JPEG file, so only this much of it is read.
 const EXIF_HEAD_BYTES = 1024 * 1024;
 
 const TOOLS = [
@@ -70,7 +64,6 @@ const SAVE_ERRORS = {
 const LEAVE_QUESTION = "Leave without saving? Your changes will be lost.";
 
 const isPhoto = (file) => PHOTO_TYPES.includes(file.type) || PHOTO_EXTENSIONS.test(file.name);
-const phoneName = (phone) => [phone.brandName, phone.modelName].filter(Boolean).join(" ");
 
 let nextPhotoKey = 0;
 
@@ -488,7 +481,7 @@ export default function ReviewEditor() {
 
         <header className="page-header editor-header">
           <h1 className="page-title">{stored ? "Edit review" : "Write a review"}</h1>
-          {status && <span className="ui-badge">{STATUS_LABELS[status]}</span>}
+          {status && <span className="ui-badge">{REVIEW_STATUS_LABELS[status]}</span>}
         </header>
 
         {!currentUser && (authLoading ? (

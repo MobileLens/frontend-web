@@ -102,7 +102,6 @@
   background: var(--card-bg);
   border-radius: var(--radius);
   padding: 1.5rem;
-  box-shadow: var(--shadow);
   margin-bottom: 1.5rem;
   border: 1px solid var(--border-color);
   box-sizing: border-box;
@@ -614,19 +613,6 @@ a.admin-list-title:hover {
   grid-column: 1 / -1;
 }
 
-.admin-camera-card-phone {
-  display: block;
-  margin: 0 0 0.25rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--primary);
-  text-decoration: none;
-}
-
-a.admin-camera-card-phone:hover {
-  text-decoration: underline;
-}
-
 .admin-camera-card-header {
   display: flex;
   justify-content: space-between;
@@ -767,7 +753,6 @@ a.admin-camera-card-phone:hover {
   border: 1px solid var(--border-color);
   border-radius: var(--radius);
   background: var(--card-bg);
-  box-shadow: var(--shadow);
 }
 
 .forbidden-title {

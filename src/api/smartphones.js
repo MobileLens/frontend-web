@@ -6,7 +6,7 @@ const MAX_PAGE_SIZE = 50;
 // A longer search text is refused (400 INVALID_FILTER).
 export const SEARCH_MAX = 100;
 
-export async function searchSmartphones(query, limit = MAX_PAGE_SIZE) {
+export async function searchSmartphones(query, limit) {
   const data = await apiFetch(
     `/api/smartphones?q=${encodeURIComponent(query.slice(0, SEARCH_MAX))}&limit=${limit}`
   );
@@ -46,22 +46,21 @@ export async function getSmartphones({ sort = "name", limit = MAX_PAGE_SIZE, pag
 }
 
 // Query parameters accepted by GET /api/smartphones (all optional).
-export const CATALOGUE_PARAMS = [
+const CATALOGUE_PARAMS = [
   "q", "sort", "brand_id", "verified", "release_from", "release_to",
   "camera_type", "facing", "ois", "eq_focal_min", "eq_focal_max", "eq_aperture_min", "eq_aperture_max",
   "resolution_min", "sensor_den_min", "sensor_den_max", "variable_aperture", "optical_zoom",
   "video_min_width", "video_min_fps", "page",
 ];
 
-// Catalogue page: { data, page, limit, total, sort }. `params` is a URLSearchParams or plain object;
+// Catalogue page: { data, page, limit, total, sort }. `params` is a plain object;
 // unknown and empty keys are dropped. Camera filters must all be met by one approved camera.
 export async function getCatalogue(params, limit = 24, { fresh = false } = {}) {
-  const source = params instanceof URLSearchParams ? Object.fromEntries(params) : params;
   const query = new URLSearchParams();
 
   for (const key of CATALOGUE_PARAMS) {
-    if (source[key] !== undefined && source[key] !== null && source[key] !== "") {
-      query.set(key, source[key]);
+    if (params[key] !== undefined && params[key] !== null && params[key] !== "") {
+      query.set(key, params[key]);
     }
   }
   query.set("limit", String(Math.min(limit, MAX_PAGE_SIZE)));
@@ -124,12 +123,13 @@ export async function updateSmartphone(id, changes) {
   });
 }
 
-// Moderators add verified phones (with an image). If the brand + model or a model code is already
+// Moderators add verified phones: brandId, modelName, releaseDate, buildModels, imageUrl. An image needs
+// imageSourceUrl, imageAuthor and imageLicence too. If the brand + model or a model code is already
 // in the catalogue, the existing phone comes back with `existing: true` instead.
-export async function createSmartphone({ brandId, modelName, releaseDate, buildModels, imageUrl }) {
+export async function createSmartphone(phone) {
   return apiFetch("/api/smartphones", {
     method: "POST",
-    body: JSON.stringify({ brandId, modelName, releaseDate, buildModels, imageUrl }),
+    body: JSON.stringify(phone),
   });
 }
 

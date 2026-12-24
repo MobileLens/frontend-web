@@ -3,6 +3,7 @@ import Icon from "../../components/Icon/Icon";
 import { SEARCH_MAX, createSmartphone, getCatalogue } from "../../api/smartphones";
 import PhoneDetailsForm from "./PhoneDetailsForm";
 import PhoneEditor from "./PhoneEditor";
+import { loadPageOrLast } from "./adminPages";
 import { EmptyNote, LoadState, Pager, ReleaseDate, Section } from "./adminUi";
 import { phoneName, useAdminData, verifiedText } from "./adminUtils";
 
@@ -14,16 +15,13 @@ export default function PhonesTab({ isAdmin, notify, onChanged }) {
   const [selectedId, setSelectedId] = useState(null);
   const [adding, setAdding] = useState(false);
 
-  const loadPhones = useCallback(async () => {
-    const params = { q: filters.q, verified: filters.unverified ? "false" : "", sort: "name" };
-    const result = await getCatalogue({ ...params, page: filters.page }, PAGE_SIZE, { fresh: true });
-
-    // Past the end (e.g. after deleting the only phone on the last page): show the last page instead.
-    const lastPage = Math.max(Math.ceil(result.total / PAGE_SIZE), 1);
-    if (filters.page > lastPage) {
-      return getCatalogue({ ...params, page: lastPage }, PAGE_SIZE, { fresh: true });
-    }
-    return result;
+  const loadPhones = useCallback(() => {
+    const { q, unverified, page } = filters;
+    return loadPageOrLast(
+      (number, limit) => getCatalogue({ q, verified: unverified ? "false" : "", sort: "name", page: number }, limit, { fresh: true }),
+      page,
+      PAGE_SIZE,
+    );
   }, [filters]);
   const { data, loading, reloading, error, reload } = useAdminData(loadPhones);
 

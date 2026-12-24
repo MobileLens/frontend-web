@@ -2,16 +2,16 @@
 // The same rules as the backend (lib/cameraSpec.ts) and the mobile apps (MOBILENS_API_FOR_FRONTEND.md,
 // section 17). No imports, so `node --test` can run the tests without a bundler.
 
-export const PHOTO_SIZE_MIN = 0.1;
-export const PHOTO_SIZE_MAX = 500;
-export const PHOTO_SIZES_MAX_COUNT = 8;
+const PHOTO_SIZE_MIN = 0.1;
+const PHOTO_SIZE_MAX = 500;
+const PHOTO_SIZES_MAX_COUNT = 8;
 
 // Two sizes this close are one setting (49.9 and 50 MP); a photo may also be this much over the sensor.
 const SAME_SIZE = 0.02;
 // resolutionMp / photoMp this close to n² means n×n binning.
 const BINNING_TOLERANCE = 0.03;
 
-export function roundMp(value) {
+function roundMp(value) {
   return Math.round(value * 10) / 10;
 }
 
@@ -50,7 +50,7 @@ export function normalizePhotoSizes(sizes) {
 }
 
 // Why one size can't be saved, or "". resolutionMp may be unknown while the form is half filled.
-export function photoSizeProblem(size, resolutionMp) {
+function photoSizeProblem(size, resolutionMp) {
   if (!Number.isFinite(size) || size < PHOTO_SIZE_MIN || size > PHOTO_SIZE_MAX) {
     return `Photo sizes must be between ${PHOTO_SIZE_MIN} and ${PHOTO_SIZE_MAX} MP.`;
   }

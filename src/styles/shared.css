@@ -11,6 +11,15 @@
   stroke-linejoin: round;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* Strony wypełniają wysokość okna, żeby stopka była na dole */
 #root > main,
 #root > .page,
@@ -133,11 +142,6 @@
 
 .ui-btn:hover {
   background-color: var(--surface-muted);
-}
-
-.ui-btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }
 
 .ui-btn:disabled {

@@ -1,4 +1,5 @@
 // The texts of notifications and the state of their list. The backend sends only a type and its data.
+import { phoneName } from "./format.js";
 
 const ROLE_NAMES = { user: "User", reviewer: "Reviewer", moderator: "Moderator", admin: "Administrator" };
 
@@ -34,15 +35,15 @@ function commentText(author, count, review) {
 export function notificationView({ type, payload, phone, review }) {
   const data = payload ?? {};
   const count = Number.isInteger(data.count) ? data.count : 1;
-  const phoneName = phone ? [phone.brandName, phone.modelName].filter(Boolean).join(" ") : "";
+  const name = phone ? phoneName(phone) : "";
   const reviewName = review ? `review “${review.title}”` : "review";
   const phoneLink = phone ? `/phone/${phone.id}` : null;
   const reviewLink = review ? `/review/${review.id}` : null;
   const view = (message, link = null) => ({ text: message, reason: text(data.reason), link });
 
   switch (type) {
-    case "camera_reviewed": return view(cameraText(data.status, phoneName), phoneLink);
-    case "photo_reviewed": return view(photoText(data.status, count, phoneName), phoneLink);
+    case "camera_reviewed": return view(cameraText(data.status, name), phoneLink);
+    case "photo_reviewed": return view(photoText(data.status, count, name), phoneLink);
     case "review_status": return view(reviewText(data.status, reviewName), reviewLink);
     case "review_comment": return view(commentText(text(data.authorName), count, reviewName), reviewLink);
     case "promotion_offer":

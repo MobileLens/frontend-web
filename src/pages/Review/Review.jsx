@@ -21,10 +21,11 @@ import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
 import { notFoundMeta, reviewMeta } from "../../seo/meta";
 import { useDocumentMeta } from "../../seo/useDocumentMeta";
-import { formatDateTime } from "../../utils/format";
+import { formatDateTime, phoneName } from "../../utils/format";
 import { contentActions, withoutAuthor } from "../../utils/moderation";
 import { loadError } from "../../utils/requestErrors";
 import { decisionReason, splitCaptions } from "../../utils/reviewCaptions";
+import { useNavigationNotice } from "../../utils/useNavigationNotice";
 import { canPublishReviews } from "../ReviewEditor/reviewDraft";
 import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
@@ -49,10 +50,6 @@ const BLOCKED_NOTICE = "User blocked. You won't see their reviews and comments."
 const COMMENT_MAX = 2000;
 const COMMENTS_PER_PAGE = 50; // the same as the first page in getReviewById
 
-function phoneLabel(phone) {
-  return [phone.brandName, phone.modelName].filter(Boolean).join(" ");
-}
-
 // The file name identifies a media item whichever URL (original or thumbnail) points at it.
 function mediaKey(url) {
   return url?.split("/").pop().split(".")[0];
@@ -64,11 +61,7 @@ function Review() {
   const location = useLocation();
   const { currentUser, signedIn, isStaff, isAdmin } = useAuth();
   // Set by the editor after saving.
-  const [notice, setNotice] = useState(location.state?.notice || "");
-  // The editor's message is shown once: a reload doesn't bring it back.
-  useEffect(() => {
-    if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, location.pathname, navigate]);
+  const [notice, setNotice] = useNavigationNotice();
 
   const [review, setReview] = useState(null);
   const [moderating, setModerating] = useState(false);
@@ -91,9 +84,6 @@ function Review() {
     let ignore = false;
 
     async function loadReview() {
-      setLoading(true);
-      setError("");
-
       try {
         const data = await getReviewById(reviewId);
         if (!ignore) setReview(data);
@@ -403,7 +393,7 @@ function Review() {
             {(review.phones || []).map((phone, index) => (
               <span key={phone.id}>
                 {index > 0 && " vs "}
-                <Link to={`/phone/${phone.id}`} className="review-phone-link">{phoneLabel(phone)}</Link>
+                <Link to={`/phone/${phone.id}`} className="review-phone-link">{phoneName(phone)}</Link>
               </span>
             ))}
           </p>

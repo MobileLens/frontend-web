@@ -11,7 +11,7 @@ export function canPublishReviews(role) {
   return PUBLISHING_ROLES.includes(role);
 }
 
-// The editor's photos from a stored review: its media in order, each with its caption.
+// The editor's draft from a stored review: its media in order, each with its caption.
 export function draftFromReview(review) {
   const { body, captions } = splitCaptions(review.contentMarkdown);
 

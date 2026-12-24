@@ -6,17 +6,15 @@ import Icon from "../../components/Icon/Icon";
 import PasswordChecklist from "../../components/PasswordInput/PasswordChecklist";
 import PasswordInput from "../../components/PasswordInput/PasswordInput";
 import ResendVerification from "../../components/ResendVerification/ResendVerification";
-import { saveToken } from "../../utils/auth";
+import { returnPath, saveToken } from "../../utils/auth";
 import { passwordProblem } from "../../utils/password";
 import { errorText } from "../../api/client";
 import "../../styles/auth.css";
 
 function Register() {
   const navigate = useNavigate();
-  // Where Login would send them back to (the page that asked them to sign in); the same check as Login:
-  // only a path on this site, never "//other.site".
-  const from = useLocation().state?.from;
-  const returnTo = typeof from === "string" && from.startsWith("/") && !from.startsWith("//") ? from : "/";
+  // Where Login would send them back to (the page that asked them to sign in).
+  const returnTo = returnPath(useLocation().state?.from);
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");

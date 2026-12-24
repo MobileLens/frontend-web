@@ -7,7 +7,6 @@
   --home-surface: var(--card-bg);
   --home-inset: var(--surface-muted);
   --home-primary: var(--primary);
-  --home-primary-hover: var(--primary-hover);
 
   padding: 3rem 2.5rem 5rem;
   text-align: left;
@@ -132,16 +131,6 @@
   line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--home-text);
-}
-
-.home-status {
-  padding: 1.5rem 0;
-  font-size: 0.95rem;
-  color: var(--home-muted);
-}
-
-.home-status-error {
-  color: var(--danger);
 }
 
 /* Release list (new releases) */

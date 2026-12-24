@@ -1,21 +1,21 @@
 // Each phone has its own colour and shape (circle, square, triangle, diamond), so a series can be
 // told apart without colour too.
-export function MarkerShape({ index, x, y, r, className = "", ...rest }) {
+export function MarkerShape({ index, x, y, r, className }) {
   switch (index % 4) {
     case 1: {
       const half = r * 0.85;
-      return <rect x={x - half} y={y - half} width={half * 2} height={half * 2} className={className} {...rest} />;
+      return <rect x={x - half} y={y - half} width={half * 2} height={half * 2} className={className} />;
     }
     case 2: {
       const t = r * 1.15;
-      return <polygon points={`${x},${y - t} ${x + t * 0.866},${y + t * 0.5} ${x - t * 0.866},${y + t * 0.5}`} className={className} {...rest} />;
+      return <polygon points={`${x},${y - t} ${x + t * 0.866},${y + t * 0.5} ${x - t * 0.866},${y + t * 0.5}`} className={className} />;
     }
     case 3: {
       const d = r * 1.15;
-      return <polygon points={`${x},${y - d} ${x + d},${y} ${x},${y + d} ${x - d},${y}`} className={className} {...rest} />;
+      return <polygon points={`${x},${y - d} ${x + d},${y} ${x},${y + d} ${x - d},${y}`} className={className} />;
     }
     default:
-      return <circle cx={x} cy={y} r={r} className={className} {...rest} />;
+      return <circle cx={x} cy={y} r={r} className={className} />;
   }
 }
 

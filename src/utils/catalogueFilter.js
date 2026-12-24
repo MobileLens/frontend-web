@@ -235,7 +235,7 @@ export function searchBody(filter, { q = "", sort = "name", page = 1, limit = 24
   return body;
 }
 
-// What the dropdowns offer: the catalogue's range for the lens type, rounded outward to the grid,
+// What the sliders offer: the catalogue's range for the lens type, rounded outward to the grid,
 // plus any value selected outside it.
 
 function outward(grid, low, high) {
@@ -250,7 +250,7 @@ function keeping(values, selected) {
   return missing.length > 0 ? [...values, ...missing].sort((a, b) => a - b) : values;
 }
 
-export function videoValues(maxFpsByWidth) {
+function videoValues(maxFpsByWidth) {
   const known = Object.entries(maxFpsByWidth || {}).filter(([, fps]) => fps != null);
   const byWidth = known.length > 0 ? Object.fromEntries(known) : null;
 
@@ -283,20 +283,6 @@ export function lensValues(kind, facets, constraint = {}) {
   };
 }
 
-// Video on any rear lens: per resolution the highest frame rate over every rear type.
-export function anyLensVideoValues(facets) {
-  const merged = {};
-
-  for (const facet of Object.values(facets?.types || {})) {
-    if (facet.count === 0) continue;
-    for (const [width, fps] of Object.entries(facet.videoMaxFpsByWidth || {})) {
-      if (fps != null) merged[width] = Math.max(merged[width] ?? 0, fps);
-    }
-  }
-
-  return videoValues(merged);
-}
-
 // Video on every rear lens: per resolution the smaller of the wide and ultra-wide maxima. A resolution
 // only one of them records is not offered: the other lens can't film it. A type with no video data
 // at all is left out rather than emptying the list.
@@ -317,32 +303,6 @@ export function everyLensVideoValues(facets) {
   return videoValues(merged || {});
 }
 
-// A range never turns around: moving one end past the other brings the other along.
-export function withMin(constraint, minKey, maxKey, value) {
-  const next = { ...constraint, [minKey]: value };
-  if (value != null && next[maxKey] != null && value > next[maxKey]) next[maxKey] = value;
-  return next;
-}
-
-export function withMax(constraint, minKey, maxKey, value) {
-  const next = { ...constraint, [maxKey]: value };
-  if (value != null && next[minKey] != null && value < next[minKey]) next[minKey] = value;
-  return next;
-}
-
-// Sensor "From" is the smallest sensor, so its denominator is the larger one.
-export function withSensorFrom(constraint, value) {
-  const next = { ...constraint, sensorFrom: value };
-  if (value != null && next.sensorTo != null && value < next.sensorTo) next.sensorTo = value;
-  return next;
-}
-
-export function withSensorTo(constraint, value) {
-  const next = { ...constraint, sensorTo: value };
-  if (value != null && next.sensorFrom != null && value > next.sensorFrom) next.sensorFrom = value;
-  return next;
-}
-
 // A lower frame rate is kept only if the chosen resolution can reach it.
 export function withVideoWidth(requirement, width, values) {
   const next = { ...requirement, width };
@@ -354,7 +314,7 @@ export function withVideoWidth(requirement, width, values) {
 // Sliders, as in the Android app (CatalogueFilterOptions.kt): one position per stop, and a handle
 // at either end of a range slider leaves that side open (null).
 
-export function stopIndexOf(stops, value) {
+function stopIndexOf(stops, value) {
   let best = 0;
   stops.forEach((stop, index) => {
     if (Math.abs(stop - value) < Math.abs(stops[best] - value)) best = index;
@@ -521,12 +481,6 @@ export function filterChips(filter, brandNames) {
   if (filter.releaseFrom) add("from", `Released from ${filter.releaseFrom}`, (f) => ({ ...f, releaseFrom: "" }));
   if (filter.releaseTo) add("to", `Released until ${filter.releaseTo}`, (f) => ({ ...f, releaseTo: "" }));
 
-  const withoutLens = (f, lens) => {
-    const rest = { ...f.lens };
-    delete rest[lens];
-    return { ...f, lens: rest };
-  };
-
   for (const lens of ["wide", ...OPTIONAL_LENSES]) {
     const required = filter.lenses.includes(lens);
     const summary = constraintSummary(filter.lens[lens]);
@@ -535,7 +489,7 @@ export function filterChips(filter, brandNames) {
       add(
         `lens-${lens}`,
         `${LENS_LABELS[lens]}${summary ? `: ${summary}` : " lens"}`,
-        (f) => ({ ...withoutLens(f, lens), lenses: f.lenses.filter((item) => item !== lens) }),
+        (f) => withoutLens(f, lens),
       );
     }
   }

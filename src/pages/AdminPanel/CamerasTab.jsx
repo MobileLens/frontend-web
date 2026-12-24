@@ -89,7 +89,7 @@ function PhoneEditBox({ phoneId, notify, onSaved, onCancel }) {
 }
 
 // partial: the queue has more pages, so the phone may have more cameras than `group` holds.
-function PhoneGroup({ group, partial, notify, onDropped, onChanged, onPhoneChanged, decide }) {
+function PhoneGroup({ group, partial, notify, onDropped, onChanged, decide }) {
   const [editingPhone, setEditingPhone] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [rejectingId, setRejectingId] = useState(null);
@@ -188,7 +188,7 @@ function PhoneGroup({ group, partial, notify, onDropped, onChanged, onPhoneChang
           onCancel={() => setEditingPhone(false)}
           onSaved={() => {
             setEditingPhone(false);
-            onPhoneChanged();
+            onChanged();
           }}
         />
       )}
@@ -344,7 +344,6 @@ export default function CamerasTab({ notify, onChanged }) {
           decide={decide}
           onDropped={drop}
           onChanged={refresh}
-          onPhoneChanged={refresh}
           partial={totalPages > 1}
         />
       ))}

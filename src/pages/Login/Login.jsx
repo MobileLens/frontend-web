@@ -5,7 +5,7 @@ import AuthLayout from "../../components/AuthLayout/AuthLayout";
 import Icon from "../../components/Icon/Icon";
 import PasswordInput from "../../components/PasswordInput/PasswordInput";
 import ResendVerification from "../../components/ResendVerification/ResendVerification";
-import { saveToken } from "../../utils/auth";
+import { returnPath, saveToken } from "../../utils/auth";
 import { banMessage } from "../../utils/ban";
 import { errorText } from "../../api/client";
 import "../../styles/auth.css";
@@ -14,8 +14,7 @@ function Login() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // A page that sent the visitor here to log in (e.g. the review editor) gets them back.
-  const from = useLocation().state?.from;
-  const returnTo = typeof from === "string" && from.startsWith("/") && !from.startsWith("//") ? from : "/";
+  const returnTo = returnPath(useLocation().state?.from);
 
   // After a link from an e-mail the backend sends the browser back here.
   const linkError = searchParams.get("error");

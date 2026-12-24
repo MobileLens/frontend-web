@@ -24,7 +24,6 @@
 
   --focus-ring: #111111;
   --radius: 8px;
-  --shadow: none;
   --overlay-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 
   /* Tło podglądu zdjęć, takie samo w obu motywach: neutralna szarość (≈ L* 50), jak otoczenie do

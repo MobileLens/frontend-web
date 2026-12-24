@@ -1,4 +1,5 @@
 // The rules and texts of reporting and blocking, as in the Android app.
+import { phoneName } from "./format.js";
 import { rateLimitText } from "./requestErrors.js";
 
 export const REPORT_DETAILS_MAX = 1000; // the backend's limit
@@ -87,6 +88,6 @@ export function reportTarget({ targetType, target }) {
     case "photo":
       return { kind, title: "Gallery photo", link: `/phone/${target.smartphoneId}`, note: "" };
     default:
-      return { kind, title: [target.brandName, target.modelName].filter(Boolean).join(" "), link: `/phone/${target.id}`, note: "" };
+      return { kind, title: phoneName(target), link: `/phone/${target.id}`, note: "" };
   }
 }

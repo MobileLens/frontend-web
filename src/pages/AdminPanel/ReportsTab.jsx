@@ -88,8 +88,7 @@ export default function ReportsTab({ notify, onChanged }) {
         await request();
         setDeletingId(null);
         notify(`${text} Now resolve the report.`);
-        reload();
-        onChanged();
+        refresh();
       } catch (err) {
         notify(errorText(err, "Could not delete it."), "error");
         if (err.status === 404 || err.status === 409) reload();

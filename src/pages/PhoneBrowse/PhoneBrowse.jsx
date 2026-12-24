@@ -109,10 +109,10 @@ function PhoneListRow({ phone, sort }) {
   );
 }
 
-function PhoneListSkeleton({ count = 8 }) {
+function PhoneListSkeleton() {
   return (
     <ul className="catalog-list" aria-hidden="true">
-      {Array.from({ length: count }, (_, index) => (
+      {Array.from({ length: 8 }, (_, index) => (
         <li key={index}>
           <div className="catalog-row">
             <div className="catalog-row-link">

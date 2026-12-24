@@ -59,7 +59,7 @@
 }
 
 .auth-checkbox-field {
-  flex-direction: row !important;
+  flex-direction: row;
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
@@ -167,15 +167,6 @@
 .password-checklist li.is-met {
   color: var(--text-primary);
   font-weight: 500;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 /* Po rejestracji: prośba o potwierdzenie adresu */

@@ -6,7 +6,7 @@ import { CAMERA_TYPE_LABELS } from "../utils/format.js";
 import { splitCaptions } from "../utils/reviewCaptions.js";
 
 export const SITE_URL = "https://mobilens.tech";
-export const SITE_NAME = "Mobilens";
+const SITE_NAME = "Mobilens";
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 const DESCRIPTION_MAX = 160;
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import Icon from "../../components/Icon/Icon";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
@@ -8,9 +8,10 @@ import { getReviewsBySmartphoneId } from "../../api/reviews";
 import { useAuth } from "../../context/useAuth";
 import { phoneReviewsMeta } from "../../seo/meta";
 import { useDocumentMeta } from "../../seo/useDocumentMeta";
-import { formatDate } from "../../utils/format";
+import { formatDate, phoneName } from "../../utils/format";
 import { loadError } from "../../utils/requestErrors";
 import { withoutCaptions } from "../../utils/reviewCaptions";
+import { useNavigationNotice } from "../../utils/useNavigationNotice";
 import "../../styles/reviews.css";
 
 // The backend's ?comparison= filter.
@@ -23,21 +24,14 @@ const FILTERS = [
 function ReviewThread() {
   const { phoneId } = useParams();
   const { currentUser } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
-  // Set by the review page after its author was blocked; shown once, a reload doesn't bring it back.
-  const [notice] = useState(location.state?.notice || "");
-  useEffect(() => {
-    if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, location.pathname, navigate]);
+  // Set by the review page after its author was blocked.
+  const [notice] = useNavigationNotice();
 
   const [phone, setPhone] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [filter, setFilter] = useState("");
-  const [loadedKey, setLoadedKey] = useState(null);
+  const [loadedFilter, setLoadedFilter] = useState(null);
   const [error, setError] = useState("");
-
-  const key = `${phoneId}|${filter}`;
 
   useEffect(() => {
     let ignore = false;
@@ -61,7 +55,7 @@ function ReviewThread() {
         // The previous filter's reviews aren't left listed under the new one.
         setReviews([]);
       } finally {
-        if (!ignore) setLoadedKey(`${phoneId}|${filter}`);
+        if (!ignore) setLoadedFilter(filter);
       }
     }
 
@@ -79,17 +73,17 @@ function ReviewThread() {
   }
 
   if (!phone) {
-    return <p className="page-status page-status-error">{error || "Phone not found."}</p>;
+    return <p className="page-status page-status-error">{error}</p>;
   }
 
-  const updating = loadedKey !== key;
-  const phoneName = [phone.brandName, phone.modelName].filter(Boolean).join(" ");
+  const updating = loadedFilter !== filter;
+  const name = phoneName(phone);
   const writeLink = `/review/new?phone=${encodeURIComponent(phoneId)}`;
 
   return (
     <main className="page">
       <div className="page-narrow">
-        <Link to={`/phone/${phoneId}`} className="text-link review-back"><Icon name="arrowLeft" /> {phoneName}</Link>
+        <Link to={`/phone/${phoneId}`} className="text-link review-back"><Icon name="arrowLeft" /> {name}</Link>
 
         {notice && <p className="ui-alert ui-alert-success review-notice" role="status">{notice}</p>}
 
@@ -98,7 +92,7 @@ function ReviewThread() {
             <h1 className="page-title">Reviews</h1>
             {!error && (
               <span className="page-subtitle">
-                {reviews.length} {reviews.length === 1 ? "review" : "reviews"} mentioning {phoneName}
+                {reviews.length} {reviews.length === 1 ? "review" : "reviews"} mentioning {name}
               </span>
             )}
           </div>

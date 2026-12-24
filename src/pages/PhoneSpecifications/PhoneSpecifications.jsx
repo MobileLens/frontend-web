@@ -22,6 +22,7 @@ import { useAuth } from "../../context/useAuth";
 import { notFoundMeta, phoneMeta } from "../../seo/meta";
 import { useDocumentMeta } from "../../seo/useDocumentMeta";
 import { recordRecentPhone } from "../../utils/recentPhones";
+import { lensChoices } from "../../utils/moderation";
 import { loadError } from "../../utils/requestErrors";
 import { shotCameras } from "../../utils/shotDetails";
 import { formatEquivalentFocal, sortCameras } from "../../utils/camera";
@@ -429,7 +430,7 @@ function PhoneDetails({ phoneId }) {
                 {reviewCount > 0 && <span className="phone-review-count">{reviewCount}</span>}
               </Link>
 
-              <ContentMenu actions={PHONE_ACTIONS} target={{ type: "phone", id: phoneId }} buttonClass="ui-btn" />
+              <ContentMenu actions={PHONE_ACTIONS} target={{ type: "phone", id: phoneId, lenses: lensChoices(phone.cameras) }} buttonClass="ui-btn" />
             </div>
 
             {compareMessage && <p className="compare-alert">{compareMessage}</p>}

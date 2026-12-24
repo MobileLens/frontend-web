@@ -71,7 +71,9 @@ Publiczne są: nazwa użytkownika przy recenzjach i komentarzach, opublikowane r
 
 ## 8. Usunięcie konta
 
-Konto usuniesz w aplikacji (ustawienia konta) albo na mobilens.tech/account. Możesz też napisać na contact@mobilens.tech.
+Konto usuniesz w aplikacji (ustawienia konta) albo na stronie. Możesz też napisać na contact@mobilens.tech; wtedy usuniemy również twoje recenzje, komentarze i zgłoszenia. Zobacz [instrukcję krok po kroku](https://mobilens.tech/delete-account).
+
+Gdy usuwasz konto samodzielnie:
 
 **Usuwamy:** e-mail, nazwę użytkownika, hasło, sesje, ulubione, powiadomienia i listę zablokowanych osób.
 

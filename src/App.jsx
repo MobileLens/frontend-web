@@ -118,6 +118,7 @@ const router = createBrowserRouter(
         { path: "/account", element: <Account /> },
         { path: "/terms", element: <Legal kind="terms" /> },
         { path: "/privacy", element: <Legal kind="privacy" /> },
+        { path: "/delete-account", element: <Legal kind="deleteAccount" /> },
         { path: "/admin_panel", element: <AdminPanel /> },
         { path: "*", element: <NotFound /> },
       ],

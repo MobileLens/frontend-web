@@ -1,6 +1,8 @@
 import Markdown from "react-markdown";
 import { Link, useSearchParams } from "react-router-dom";
 import { LEGAL_LANGUAGES, legalLanguage, parseLegalDocument } from "../../legal/legalDocument";
+import deleteAccountEn from "../../legal/delete-account.en.md?raw";
+import deleteAccountPl from "../../legal/delete-account.pl.md?raw";
 import privacyEn from "../../legal/privacy.en.md?raw";
 import privacyPl from "../../legal/privacy.pl.md?raw";
 import termsEn from "../../legal/terms.en.md?raw";
@@ -12,6 +14,7 @@ import "./Legal.css";
 const DOCUMENTS = {
   terms: { en: parseLegalDocument(termsEn), pl: parseLegalDocument(termsPl) },
   privacy: { en: parseLegalDocument(privacyEn), pl: parseLegalDocument(privacyPl) },
+  deleteAccount: { en: parseLegalDocument(deleteAccountEn), pl: parseLegalDocument(deleteAccountPl) },
 };
 
 // Links between the documents stay in the app and in the language being read.
@@ -51,7 +54,8 @@ function LegalTable({ head, rows, components }) {
   );
 }
 
-// The terms of service or the privacy policy. The mobile apps open these addresses.
+// The terms of service, the privacy policy or how to delete an account. The mobile apps open the first two, and
+// the app stores link to the last, so all of them work without signing in.
 export default function Legal({ kind }) {
   const [searchParams] = useSearchParams();
   const language = legalLanguage(searchParams.get("lang"), navigator.languages);

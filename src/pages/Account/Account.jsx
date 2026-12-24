@@ -364,7 +364,8 @@ function DeleteSection() {
     <section className="ui-card account-danger" aria-labelledby="account-delete">
       <h2 id="account-delete" className="ui-card-title">Delete account</h2>
       <p className="ui-card-text">
-        Your profile is anonymised and your reviews are removed. This cannot be undone.
+        Your profile, favourites and sign-in details are deleted. Your reviews, comments and photos stay without your
+        name. This cannot be undone. <Link to="/delete-account" className="text-link">What happens to your data</Link>
       </p>
 
       <form className="ui-form" onSubmit={handleDelete}>

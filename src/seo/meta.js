@@ -49,6 +49,11 @@ const STATIC_PAGES = {
     description: "What data Mobilens collects, why, how long it is kept, and how to delete your account.",
     noindex: LEGAL_DRAFT,
   },
+  "/delete-account": {
+    title: titled("Delete your account"),
+    description: "How to delete your Mobilens account in the app, on the website or by e-mail, and what happens to your data.",
+    noindex: LEGAL_DRAFT,
+  },
   "/search": { title: titled("Search"), noindex: true },
   "/login": { title: titled("Log in"), noindex: true },
   "/register": { title: titled("Register"), noindex: true },

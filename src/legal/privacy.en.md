@@ -71,7 +71,9 @@ Public: your username next to your reviews and comments, published reviews and c
 
 ## 8. Deleting your account
 
-You can delete your account in the app (account settings) or at mobilens.tech/account. You can also write to contact@mobilens.tech.
+You can delete your account in the app (account settings) or on the website. You can also write to contact@mobilens.tech; we'll then delete your reviews, comments and reports too. See the [step-by-step instructions](https://mobilens.tech/delete-account).
+
+When you delete the account yourself:
 
 **Deleted:** e-mail, username, password, sessions, favourites, notifications and your list of blocked people.
 

@@ -1,6 +1,6 @@
-// The terms and the privacy policy are the Markdown files in this folder, one per language.
+// The terms, the privacy policy and the account deletion page are the Markdown files in this folder, one per language.
 
-// While true, search engines are told to skip both pages. The tests keep it in step with the files: it has
+// While true, search engines are told to skip these pages. The tests keep it in step with the files: it has
 // to be true as long as any of them has a [placeholder] or a draft note, and false once none does.
 export const LEGAL_DRAFT = false;
 

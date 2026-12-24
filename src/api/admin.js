@@ -24,6 +24,7 @@ export async function getPendingCounts() {
 
 // status: "open" | "resolved" | "dismissed". { data, page, limit, total }, the most reported things first and
 // reports of one thing next to each other. target: what was reported, null once it no longer exists.
+// camera: the lens a phone report is about, when it names one (cameraId).
 export function getReports(status, page = 1, limit = 20) {
   return apiFetch(`/api/admin/reports?status=${status}&page=${page}&limit=${limit}`, FRESH);
 }

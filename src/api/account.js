@@ -81,7 +81,8 @@ export function unblockUploader(blockId) {
   return apiFetch(`/api/account/photo-blocks/${encodeURIComponent(blockId)}`, { method: "DELETE" });
 }
 
-// { targetType: "review" | "comment" | "photo" | "phone", targetId, reason, details? }; reason: see REPORT_REASONS.
+// { targetType: "review" | "comment" | "photo" | "phone" | "user", targetId, reason, details?, cameraId? }.
+// reason: see REPORT_REASONS; cameraId: the lens a phone report is about.
 export function reportContent(report) {
   return apiFetch("/api/reports", { method: "POST", body: JSON.stringify(report), keepCache: true });
 }

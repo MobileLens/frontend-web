@@ -108,6 +108,7 @@ export default function ReportsTab({ notify, onChanged }) {
       <p className="admin-hint admin-section-intro">
         Resolve a report once you have dealt with it, or dismiss it when nothing is wrong. Closing one doesn&apos;t change
         what was reported or close other reports about it. Open a review to moderate it.
+        Administrators can ban a reported user in Users &amp; bans.
       </p>
 
       <div className="lens-tabs review-filters" role="group" aria-label="Show">

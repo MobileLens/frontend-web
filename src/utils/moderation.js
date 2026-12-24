@@ -1,5 +1,6 @@
 // The rules and texts of reporting and blocking, as in the Android app.
-import { phoneName } from "./format.js";
+import { formatAperture, formatEquivalentFocal, formatMegapixels, sortCameras } from "./camera.js";
+import { phoneName, photoCameraLabel, round } from "./format.js";
 import { rateLimitText } from "./requestErrors.js";
 
 export const REPORT_DETAILS_MAX = 1000; // the backend's limit
@@ -17,16 +18,26 @@ export function reasonLabel(value) {
   return REPORT_REASONS.find((reason) => reason.value === value)?.label ?? value;
 }
 
-// What to offer on a review or comment. Visitors get both: choosing one takes them to the login page.
+// What to offer on a review or comment. Visitors get everything: choosing something takes them to the login page.
 // authorDeleted comes from the backend; the name "Deleted Account" proves nothing, anyone can use it.
 export function contentActions({ authorId, authorDeleted }, { userId, signedIn }) {
   const maybeOwn = signedIn && (!userId || userId === authorId);
-  return { report: !maybeOwn, block: !maybeOwn && Boolean(authorId) && !authorDeleted };
+  const author = !maybeOwn && Boolean(authorId) && !authorDeleted;
+  return { report: !maybeOwn, reportUser: author, block: author };
 }
 
 // What to offer on a gallery photo. isMine is missing on a backend that can't block uploaders yet.
 export function photoActions({ isMine }) {
   return { report: isMine !== true, block: isMine === false };
+}
+
+// The lenses to choose from when reporting a phone: [{ id, label: "Telephoto · 120 mm · f/2.8" }], as ordered on its page.
+export function lensChoices(cameras) {
+  return sortCameras(cameras ?? []).map((camera) => ({
+    id: camera.id,
+    label: [photoCameraLabel({ cameraType: camera.type, facing: camera.facing }), formatEquivalentFocal(camera), formatAperture(camera)]
+      .filter((text) => text !== "—").join(" · "),
+  }));
 }
 
 function problem(err, texts, fallback) {
@@ -40,6 +51,7 @@ function problem(err, texts, fallback) {
 export function reportProblem(err) {
   return problem(err, {
     ALREADY_REPORTED: "You have already reported this. A moderator will look at it.",
+    CAMERA_NOT_FOUND: "This lens is no longer listed. Choose another one.",
     404: "This is no longer available, so it can't be reported.",
   }, "Could not send the report. Try again.");
 }
@@ -68,11 +80,25 @@ export function withoutAuthor(comments, authorId) {
   return { ...comments, data, total: comments.total - (comments.data.length - data.length) };
 }
 
-const KINDS = { review: "Review", comment: "Comment", photo: "Photo", phone: "Phone" };
+const KINDS = { review: "Review", comment: "Comment", photo: "Photo", phone: "Phone", user: "User" };
+
+// "Lens: Telephoto · 18.6 mm (120 mm equivalent) · f/2.8 · 12 MP"; empty when the report names no lens.
+function reportedLens({ cameraId, camera }) {
+  if (!cameraId) return "";
+  if (!camera) return "The reported lens no longer exists";
+  const equivalent = camera.equivalentFocalLengthMm ? ` (${Math.round(camera.equivalentFocalLengthMm)} mm equivalent)` : "";
+  return `Lens: ${[
+    photoCameraLabel({ cameraType: camera.type, facing: camera.facing }),
+    camera.focalLengthMm && `${round(camera.focalLengthMm, 2)} mm${equivalent}`,
+    camera.aperture && `f/${round(camera.aperture, 2)}`,
+    camera.resolutionMp && formatMegapixels(camera.resolutionMp),
+  ].filter(Boolean).join(" · ")}`;
+}
 
 // How a report shows what it is about: { kind, title, link, note }. The API tells moderators who uploaded a photo;
 // it is left out here, because uploaders are kept private.
-export function reportTarget({ targetType, target }) {
+export function reportTarget(report) {
+  const { targetType, target } = report;
   const kind = KINDS[targetType] ?? targetType;
   if (!target) return { kind, title: "No longer exists", link: null, note: "" };
 
@@ -87,7 +113,9 @@ export function reportTarget({ targetType, target }) {
       return { kind, title: target.content, link: `/review/${target.reviewId}`, note: by || "" };
     case "photo":
       return { kind, title: "Gallery photo", link: `/phone/${target.smartphoneId}`, note: "" };
+    case "user":
+      return { kind, title: target.name, link: null, note: [target.role !== "user" && target.role, target.banned && "banned"].filter(Boolean).join(" · ") };
     default:
-      return { kind, title: phoneName(target), link: `/phone/${target.id}`, note: "" };
+      return { kind, title: phoneName(target), link: `/phone/${target.id}`, note: reportedLens(report) };
   }
 }

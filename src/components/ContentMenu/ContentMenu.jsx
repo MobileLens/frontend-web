@@ -10,7 +10,8 @@ import "./ContentMenu.css";
  * The ⋮ menu for reporting something and blocking who it's from; nothing when neither is offered.
  * A visitor who picks an action is sent to log in and comes back to this page.
  *
- * actions: contentActions() or photoActions(); target: { type, id } for the report;
+ * actions: contentActions() or photoActions(); target: { type, id } for the report,
+ * with lenses (lensChoices()) on a phone;
  * author: { id, name }, or null on a gallery photo, whose uploader isn't public and is blocked through the photo.
  * onBlocked() is called once the block is saved.
  */
@@ -22,7 +23,7 @@ export default function ContentMenu({ actions, target, author = null, onBlocked,
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
   const [open, setOpen] = useState(false);
-  const [dialog, setDialog] = useState(null); // "report" | "block"
+  const [dialog, setDialog] = useState(null); // "report" | "reportUser" | "block"
 
   useEffect(() => {
     if (!open) return undefined;
@@ -46,7 +47,7 @@ export default function ContentMenu({ actions, target, author = null, onBlocked,
     return () => button.focus();
   }, [dialog]);
 
-  if (!actions.report && !actions.block) return null;
+  if (!actions.report && !actions.reportUser && !actions.block) return null;
 
   function pick(action) {
     setOpen(false);
@@ -82,6 +83,9 @@ export default function ContentMenu({ actions, target, author = null, onBlocked,
           {actions.report && (
             <li><button type="button" onClick={() => pick("report")}><Icon name="flag" /> Report {target.type}</button></li>
           )}
+          {actions.reportUser && (
+            <li><button type="button" onClick={() => pick("reportUser")}><Icon name="flag" /> Report user</button></li>
+          )}
           {actions.block && (
             <li><button type="button" onClick={() => pick("block")}><Icon name="ban" /> {author ? "Block user" : "Block uploader"}</button></li>
           )}
@@ -89,6 +93,7 @@ export default function ContentMenu({ actions, target, author = null, onBlocked,
       )}
 
       {dialog === "report" && <ReportDialog target={target} onClose={() => setDialog(null)} />}
+      {dialog === "reportUser" && <ReportDialog target={{ type: "user", ...author }} onClose={() => setDialog(null)} />}
       {dialog === "block" && (
         <BlockDialog
           author={author}

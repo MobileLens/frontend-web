@@ -1,5 +1,6 @@
 // Camera spec <-> form values. Inputs hold strings; the API takes numbers, booleans and nulls.
 
+import { formatEquivalentFocal } from "../../utils/camera.js";
 import { normalizePhotoSizes, photoSizesProblem, sameSize } from "../../utils/photoResolutions.js";
 
 export const REQUIRED_NUMBERS = [
@@ -7,14 +8,14 @@ export const REQUIRED_NUMBERS = [
   { key: "aperture", label: "Aperture (f/)", hint: "0.5–32" },
 ];
 
-// Empty = unknown. The crop factor here is the reported one: the backend works out the effective value
-// from the sensor dimensions when it has them, else uses the reported one, else estimates it.
+// Empty = unknown. Without a 35 mm equivalent the backend works one out from the sensor (shown with "≈").
+// One sent without a source is recorded as the moderator's. A crop factor is never sent: it's ignored.
 export const OPTIONAL_NUMBERS = [
+  { key: "equivalentFocalLengthMm", label: "35 mm equivalent (mm)", hint: "from the spec sheet, e.g. 24" },
   { key: "pixelPitchUm", label: "Pixel pitch (µm)", hint: "0.1–10, empty = unknown" },
   { key: "resolutionMp", label: "Sensor resolution (MP)", hint: "0.1–500, empty = unknown" },
   { key: "sensorWidthMm", label: "Active sensor width (mm)", hint: "from the spec sheet" },
   { key: "sensorHeightMm", label: "Active sensor height (mm)", hint: "from the spec sheet" },
-  { key: "cropFactor", label: "Reported crop factor", hint: "1–20, empty = work it out" },
   { key: "afZones", label: "AF zones", hint: "integer, empty = unknown" },
   { key: "photoWidthPx", label: "Photo width (px)" },
   { key: "photoHeightPx", label: "Photo height (px)" },
@@ -28,11 +29,30 @@ export const TEXT_FIELDS = [
 
 const asText = (value) => (value === null || value === undefined ? "" : String(value));
 
-// The crop factor a person or a phone gave. A calculated or estimated one is left out, so saving the form
-// never turns it into a reported value. Answers without a source (older backend) only have cropFactor.
-function reportedCrop(camera) {
-  if (["calculated", "estimated", "unknown"].includes(camera.cropFactorSource)) return camera.cropFactorReported ?? null;
-  return camera.cropFactorReported ?? camera.cropFactor ?? null;
+const SUPPLIED_SOURCES = { exif: "photo EXIF", manufacturer: "manufacturer", moderator: "moderator" };
+const ESTIMATE_SOURCES = { sensor_dimensions: "worked out from sensor size", sensor_estimate: "estimated from pixel pitch" };
+
+// The equivalent a person or a photo gave. One the backend worked out is left out, so the form never
+// passes it off as a given one.
+function suppliedEquivalent(camera) {
+  return camera.equivalentFocalLengthSource in SUPPLIED_SOURCES ? camera.equivalentFocalLengthMm ?? null : null;
+}
+
+// Where the equivalent comes from, in words; null when unknown.
+export function equivalentSource(camera) {
+  const source = camera.equivalentFocalLengthSource;
+  return SUPPLIED_SOURCES[source] ?? ESTIMATE_SOURCES[source] ?? null;
+}
+
+// "≈24 mm, worked out from sensor size"; null when there is no equivalent.
+export function equivalentInUse(camera) {
+  const value = camera ? formatEquivalentFocal(camera) : "—";
+  return value === "—" ? null : [value, equivalentSource(camera)].filter(Boolean).join(", ");
+}
+
+// Worked out rather than given, so a moderator has to decide about it. The same cameras show "≈".
+export function isEquivalentApproximate(camera) {
+  return camera.equivalenceIsApproximate ?? camera.cropFactorSource === "estimated";
 }
 
 // The effective crop factor and where it comes from: "4.42 (calculated)"; null when unknown.
@@ -67,7 +87,7 @@ export function cameraToForm(camera) {
   };
 
   for (const { key } of [...REQUIRED_NUMBERS, ...OPTIONAL_NUMBERS, ...TEXT_FIELDS]) {
-    form[key] = asText(key === "cropFactor" ? reportedCrop(camera) : camera[key]);
+    form[key] = asText(key === "equivalentFocalLengthMm" ? suppliedEquivalent(camera) : camera[key]);
   }
 
   return form;
@@ -103,7 +123,7 @@ function savedSpec(camera) {
   };
   for (const { key } of [...REQUIRED_NUMBERS, ...OPTIONAL_NUMBERS]) saved[key] = camera[key] ?? null;
   for (const { key } of TEXT_FIELDS) saved[key] = camera[key]?.trim() || null;
-  saved.cropFactor = reportedCrop(camera);
+  saved.equivalentFocalLengthMm = suppliedEquivalent(camera);
   return saved;
 }
 

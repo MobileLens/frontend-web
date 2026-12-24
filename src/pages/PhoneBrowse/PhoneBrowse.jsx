@@ -29,7 +29,8 @@ import {
   videoWidthLabel,
   withVideoWidth,
 } from "../../utils/catalogueFilter";
-import { formatReleaseDate, formatViews } from "../../utils/format";
+import { formatReleaseDate, phoneViews } from "../../utils/format";
+import { loadError } from "../../utils/requestErrors";
 import { StopRangeSlider, StopSlider } from "./FilterSliders";
 import "./PhoneBrowse.css";
 
@@ -74,7 +75,7 @@ function storeView(view) {
 }
 
 // One phone in the list view: what the card shows, on one line, with the full release date.
-function PhoneListRow({ phone }) {
+function PhoneListRow({ phone, sort }) {
   return (
     <div className="catalog-row">
       <Link
@@ -100,7 +101,7 @@ function PhoneListRow({ phone }) {
           {phone.releaseDate && (
             <time className="catalog-row-date" dateTime={phone.releaseDate}>{formatReleaseDate(phone.releaseDate)}</time>
           )}
-          <span className="catalog-row-views">{formatViews(phone.viewCount)}</span>
+          <span className="catalog-row-views">{phoneViews(phone, sort)}</span>
         </span>
       </Link>
       <CompareButton phone={phone} />
@@ -706,7 +707,7 @@ function PhoneBrowse() {
       (err) => {
         console.error(err);
         // 400 INVALID_FILTER explains which value is wrong
-        if (!ignore) setState({ result: null, loadedKey: bodyKey, error: err.status === 400 ? err.message : "Could not load phones." });
+        if (!ignore) setState({ result: null, loadedKey: bodyKey, error: err.status === 400 ? err.message : loadError(err, "Could not load phones.") });
       },
     );
 
@@ -877,7 +878,7 @@ function PhoneBrowse() {
               <ul className={`catalog-list ${updating ? "is-updating" : ""}`}>
                 {phones.map((phone) => (
                   <li key={phone.id}>
-                    <PhoneListRow phone={phone} />
+                    <PhoneListRow phone={phone} sort={sort} />
                   </li>
                 ))}
               </ul>
@@ -889,7 +890,7 @@ function PhoneBrowse() {
                   <li key={phone.id}>
                     <PhoneCard
                       phone={phone}
-                      meta={[formatViews(phone.viewCount), phone.releaseDate?.slice(0, 4)].filter(Boolean).join(" · ")}
+                      meta={[phoneViews(phone, sort), phone.releaseDate?.slice(0, 4)].filter(Boolean).join(" · ")}
                     />
                   </li>
                 ))}

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import { UnreadProvider } from "./context/UnreadProvider";
 
 import RouteErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
 import Footer from "./components/Footer/Footer";
@@ -36,6 +37,7 @@ const Review = lazy(() => import("./pages/Review/Review"));
 const ReviewEditor = lazy(() => import("./pages/ReviewEditor/ReviewEditor"));
 const Legal = lazy(() => import("./pages/Legal/Legal"));
 const MyReviews = lazy(() => import("./pages/MyReviews/MyReviews"));
+const Notifications = lazy(() => import("./pages/Notifications/Notifications"));
 const AdminPanel = lazy(() => import("./pages/AdminPanel/AdminPanel"));
 
 function preloadPages() {
@@ -113,6 +115,7 @@ const router = createBrowserRouter(
         { path: "/review/:reviewId", element: <ReviewPage /> },
         { path: "/review/:reviewId/edit", element: <ReviewEditorPage /> },
         { path: "/reviews/mine", element: <MyReviews /> },
+        { path: "/notifications", element: <Notifications /> },
         { path: "/compare", element: <PhoneComparison /> },
         { path: "/favorites", element: <Favorites /> },
         { path: "/account", element: <Account /> },
@@ -130,7 +133,9 @@ const router = createBrowserRouter(
 function App() {
   return (
     <AuthProvider>
-      <RouterProvider router={router} />
+      <UnreadProvider>
+        <RouterProvider router={router} />
+      </UnreadProvider>
     </AuthProvider>
   );
 }

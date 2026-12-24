@@ -34,6 +34,7 @@ import {
 } from "../../utils/camera";
 import { OIS_LABELS, formatReleaseDate, round } from "../../utils/format";
 import { photoSizesSummary } from "../../utils/photoResolutions";
+import { loadError } from "../../utils/requestErrors";
 import { formatSensorModel } from "../../utils/sensorModel";
 import { useCompareList } from "../../utils/useCompareList";
 import CompareCharts from "./CompareCharts";
@@ -162,7 +163,7 @@ function Compare() {
         console.error(err);
 
         if (!ignore) {
-          setError("Could not load comparison data.");
+          setError(loadError(err, "Could not load comparison data."));
         }
       } finally {
         if (!ignore) {

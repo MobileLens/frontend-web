@@ -9,7 +9,7 @@ export const LENS_LABELS = { wide: "Wide", ultrawide: "Ultra-wide", tele: "Telep
 export const SORT_OPTIONS = [
   { value: "name", label: "Name (A–Z)" },
   { value: "brand", label: "Brand" },
-  { value: "trending", label: "Most viewed" },
+  { value: "trending", label: "Trending" },
   { value: "new", label: "Newest" },
 ];
 

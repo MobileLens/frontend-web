@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Icon from "../../components/Icon/Icon";
 import ReasonForm from "../../components/ReasonForm/ReasonForm";
 import PhotoViewer from "../../components/PhotoViewer/PhotoViewer";
 import { openInViewer } from "../../components/PhotoViewer/openInViewer";
 import { getPendingMedia, reviewPhoto, updatePhotoMetadata } from "../../api/admin";
 import { round } from "../../utils/format";
-import { EmptyNote, Field, LoadState, Section } from "./adminUi";
+import { keepPreviews, loadPageOrLast, withoutRow } from "./adminPages";
+import { EmptyNote, Field, LoadState, Pager, Section } from "./adminUi";
 import { errorText, formatDateTime, useAdminData, useBusyIds } from "./adminUtils";
 import { toNumber } from "./cameraSpec";
 
@@ -20,11 +21,7 @@ const PHOTO_FIELDS = [
   { key: "exifDigitalZoom", label: "Digital zoom (×)" },
 ];
 
-// Oldest first.
-async function loadPendingPhotos() {
-  const { photos } = await getPendingMedia();
-  return photos;
-}
+const PER_PAGE = 50;
 
 function photoSummary(item) {
   return [
@@ -114,7 +111,15 @@ function MetadataForm({ item, onSaved, onCancel }) {
 }
 
 export default function MediaTab({ notify, onChanged }) {
-  const { data: photos, loading, reloading, error, setData } = useAdminData(loadPendingPhotos);
+  const [page, setPage] = useState(1);
+  const shown = useRef(null);
+  const load = useCallback(async () => {
+    const result = await loadPageOrLast(getPendingMedia, page, PER_PAGE);
+    shown.current = keepPreviews(shown.current, result);
+    return shown.current;
+  }, [page]);
+  const { data, loading, reloading, error, reload, setData } = useAdminData(load);
+  const photos = data?.data;
   const [editingId, setEditingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const { isBusy, run } = useBusyIds();
@@ -122,32 +127,43 @@ export default function MediaTab({ notify, onChanged }) {
   // Closed once no photos are left: an index of -1 would break the viewer.
   const viewerAt = viewerIndex !== null && photos?.length > 0 ? Math.min(viewerIndex, photos.length - 1) : null;
 
+  // Then the page is loaded again: the photos after it move up, and "Next" would skip as many.
+  function drop(id) {
+    setData((prev) => withoutRow(prev, id));
+    reload();
+    onChanged();
+  }
+
+  function changePage(next) {
+    shown.current = null; // coming back to a page signs its links anew
+    setEditingId(null);
+    setDeletingId(null);
+    setPage(next);
+    window.scrollTo(0, 0);
+  }
+
   function decide(item, status, reason) {
     run(item.id, async () => {
       try {
         await reviewPhoto(item.id, status, reason);
-        setData((rows) => rows.filter((row) => row.id !== item.id));
+        drop(item.id);
         notify(status === "verified" ? "Published." : "Deleted.");
-        onChanged();
       } catch (err) {
         // Someone else decided first.
-        if (err.code === "MEDIA_ALREADY_DELETED" || err.code === "ALREADY_REVIEWED") {
-          setData((rows) => rows.filter((row) => row.id !== item.id));
-          onChanged();
-        }
+        if (err.code === "MEDIA_ALREADY_DELETED" || err.code === "ALREADY_REVIEWED") drop(item.id);
         notify(errorText(err, "Could not update the photo."), "error");
       }
     });
   }
 
   function handleSaved(item, changes) {
-    setData((rows) => rows.map((row) => (row.id === item.id ? { ...row, ...changes } : row)));
+    setData((prev) => ({ ...prev, data: prev.data.map((row) => (row.id === item.id ? { ...row, ...changes } : row)) }));
     setEditingId(null);
     notify("Details saved.");
   }
 
   return (
-    <Section title="Waiting for verification" count={photos?.length}>
+    <Section title="Waiting for verification" count={data?.total}>
       {viewerAt !== null && (
         <PhotoViewer photos={photos} initialIndex={viewerAt} onClose={() => setViewerIndex(null)} />
       )}
@@ -157,8 +173,9 @@ export default function MediaTab({ notify, onChanged }) {
         Preview links expire after an hour; reload the tab if they stop working.
       </p>
 
-      <LoadState loading={loading} reloading={reloading} error={error} errorMessage="Could not load the photos." />
-      {photos?.length === 0 && <EmptyNote>No photos are waiting.</EmptyNote>}
+      {/* Not while refilling the same page after a decision: the line would push the photos down and up. */}
+      <LoadState loading={loading} reloading={reloading && data?.page !== page} error={error} errorMessage="Could not load the photos." />
+      {photos?.length === 0 && !reloading && <EmptyNote>No photos are waiting.</EmptyNote>}
 
       <div className="image-manager-grid">
         {photos?.map((item, index) => (
@@ -215,6 +232,8 @@ export default function MediaTab({ notify, onChanged }) {
           </div>
         ))}
       </div>
+
+      {data && <Pager page={data.page} totalPages={Math.ceil(data.total / PER_PAGE)} onChange={changePage} />}
     </Section>
   );
 }

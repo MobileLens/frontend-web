@@ -5,6 +5,7 @@ import Icon from "../../components/Icon/Icon";
 import { PhoneCard, PhoneGridSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
 import { formatDate } from "../../utils/format";
+import { loadError } from "../../utils/requestErrors";
 
 // Reacts to the session: signing out here or in another tab, or a 401 clearing the token, turns the
 // page into the log-in prompt (not "Could not load…"), and signing in again starts the list afresh.
@@ -48,7 +49,7 @@ function FavoritesList() {
         console.error(err);
 
         if (!ignore) {
-          setError("Could not load your favorite phones.");
+          setError(loadError(err, "Could not load your favorite phones."));
         }
       } finally {
         if (!ignore) {
@@ -78,7 +79,7 @@ function FavoritesList() {
         const shown = new Set(items.map((item) => item.smartphoneId));
         return previous.filter((item) => item.smartphoneId === smartphoneId || shown.has(item.smartphoneId));
       });
-      setError("Could not remove the phone from favorites.");
+      setError(loadError(err, "Could not remove the phone from favorites."));
     }
   }
 

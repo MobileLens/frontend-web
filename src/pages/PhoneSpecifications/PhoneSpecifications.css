@@ -188,6 +188,10 @@
   list-style: none;
 }
 
+.photo-notice {
+  margin-bottom: 1rem;
+}
+
 .photo-more {
   margin-top: 1.25rem;
 }

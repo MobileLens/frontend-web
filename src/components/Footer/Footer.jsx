@@ -75,7 +75,7 @@ function Footer() {
           <h2>Explore</h2>
           <ul>
             <li><Link to="/browse">Full catalogue</Link></li>
-            <li><Link to="/browse?sort=trending">Most viewed</Link></li>
+            <li><Link to="/browse?sort=trending">Trending</Link></li>
             <li><Link to="/browse?sort=new">Newest phones</Link></li>
             <li><Link to="/compare">Compare phones</Link></li>
           </ul>

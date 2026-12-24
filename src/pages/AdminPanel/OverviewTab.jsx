@@ -5,6 +5,7 @@ import { formatDateTime } from "./adminUtils";
 
 // Work waiting for a moderator, each with the tab that handles it.
 const QUEUES = [
+  ["openReports", "Open reports", "reports"],
   ["pendingReviews", "Reviews to verify", "reviews"],
   ["pendingSubmissions", "Cameras to verify", "cameras"],
   ["pendingPhotos", "Photos to verify", "media"],
@@ -51,7 +52,7 @@ export default function OverviewTab({ dashboard, stats, countsError, isAdmin, on
       <Section title="Waiting for you">
         {countsError && (
           <p className="admin-hint admin-section-intro" role="status">
-            Could not count the photos and phones waiting; open their tabs to see them.
+            Could not count the reports, photos and phones waiting; open their tabs to see them.
           </p>
         )}
         <div className="stats-grid">

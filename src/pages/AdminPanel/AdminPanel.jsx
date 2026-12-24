@@ -6,8 +6,10 @@ import { useAuth } from "../../context/useAuth";
 import BrandsTab from "./BrandsTab";
 import CamerasTab from "./CamerasTab";
 import MediaTab from "./MediaTab";
+import ModelCodesTab from "./ModelCodesTab";
 import OverviewTab from "./OverviewTab";
 import PhonesTab from "./PhonesTab";
+import ReportsTab from "./ReportsTab";
 import ReviewsTab from "./ReviewsTab";
 import UsersTab from "./UsersTab";
 import { LoadState } from "./adminUi";
@@ -16,10 +18,12 @@ import "./AdminPanel.css";
 
 const TABS = [
   { id: "overview", label: "Overview" },
+  { id: "reports", label: "Reports", badge: (stats) => stats.openReports },
   { id: "reviews", label: "Reviews", badge: (stats) => stats.pendingReviews },
   { id: "cameras", label: "Camera submissions", badge: (stats) => stats.pendingSubmissions },
   { id: "media", label: "Photos", badge: (stats) => stats.pendingPhotos },
   { id: "phones", label: "Phones", badge: (stats) => stats.unverifiedPhones },
+  { id: "codes", label: "Model codes" },
   { id: "brands", label: "Brands" },
   { id: "users", label: "Users & bans" },
 ];
@@ -132,10 +136,12 @@ function StaffPanel({ currentUser, isAdmin }) {
             />
           </>
         )}
+        {activeTab === "reports" && <ReportsTab {...tabProps} />}
         {activeTab === "reviews" && <ReviewsTab {...tabProps} />}
         {activeTab === "cameras" && <CamerasTab {...tabProps} />}
         {activeTab === "media" && <MediaTab {...tabProps} />}
         {activeTab === "phones" && <PhonesTab {...tabProps} />}
+        {activeTab === "codes" && <ModelCodesTab {...tabProps} />}
         {activeTab === "brands" && <BrandsTab {...tabProps} />}
         {activeTab === "users" && <UsersTab {...tabProps} currentUser={currentUser} />}
       </main>

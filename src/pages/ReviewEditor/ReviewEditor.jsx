@@ -19,6 +19,7 @@ import PhoneSearch, { PhoneThumb } from "../../components/PhoneSearch/PhoneSearc
 import { useAuth } from "../../context/useAuth";
 import { readCameraFromExif } from "../../utils/exif";
 import { toggleInline, toggleLinePrefix } from "../../utils/markdownEdit";
+import { loadError as loadErrorText } from "../../utils/requestErrors";
 import { captionText } from "../../utils/reviewCaptions";
 import {
   addPhotos,
@@ -229,7 +230,7 @@ export default function ReviewEditor() {
         setDirtyState(false);
       } catch (err) {
         console.error(err);
-        if (!ignore) setLoadError(err.status === 404 ? "Review not found." : "Could not load the review.");
+        if (!ignore) setLoadError(err.status === 404 ? "Review not found." : loadErrorText(err, "Could not load the review."));
       }
     }
 

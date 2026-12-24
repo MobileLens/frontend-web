@@ -48,6 +48,14 @@ export function formatViews(viewCount) {
   return `${count.toLocaleString("en-US")} ${count === 1 ? "view" : "views"}`;
 }
 
+// A phone's views in a list: with the trending order the ones it sorts by ("12 views in 30 days"), otherwise,
+// or when the backend doesn't send them yet, all of them.
+export function phoneViews(phone, sort) {
+  return sort === "trending" && Number.isFinite(phone.recentViewCount)
+    ? `${formatViews(phone.recentViewCount)} in 30 days`
+    : formatViews(phone.viewCount);
+}
+
 export function round(value, digits = 1) {
   return Math.round(value * 10 ** digits) / 10 ** digits;
 }

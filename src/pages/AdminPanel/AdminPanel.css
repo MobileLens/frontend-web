@@ -807,3 +807,30 @@ a.admin-camera-card-phone:hover {
     width: auto;
   }
 }
+
+/* Reports from users */
+.report-photo {
+  flex: none;
+  width: 7rem;
+  height: 5.25rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--surface-muted);
+  cursor: pointer;
+}
+
+.report-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.report-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow-wrap: anywhere;
+}

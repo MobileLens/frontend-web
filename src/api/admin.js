@@ -9,21 +9,39 @@ export function getAdminDashboard() {
   return apiFetch("/api/admin/dashboard", FRESH);
 }
 
-// Queues the dashboard doesn't count: { pendingPhotos, unverifiedPhones }.
+// Queues the dashboard doesn't count: { pendingPhotos, unverifiedPhones, openReports }.
 export async function getPendingCounts() {
-  const [media, phones] = await Promise.all([
-    getPendingMedia(),
+  const [media, phones, reports] = await Promise.all([
+    getPendingMedia(1, 1),
     apiFetch("/api/smartphones?verified=false&limit=1", FRESH),
+    getReports("open", 1, 1),
   ]);
 
-  return { pendingPhotos: media.photos.length, unverifiedPhones: phones.total };
+  return { pendingPhotos: media.total, unverifiedPhones: phones.total, openReports: reports.total };
+}
+
+// Reports from users
+
+// status: "open" | "resolved" | "dismissed". { data, page, limit, total }, the most reported things first and
+// reports of one thing next to each other. target: what was reported, null once it no longer exists.
+export function getReports(status, page = 1, limit = 20) {
+  return apiFetch(`/api/admin/reports?status=${status}&page=${page}&limit=${limit}`, FRESH);
+}
+
+// status: "resolved" | "dismissed". Closes this one report; it doesn't change what was reported.
+export function closeReport(reportId, status) {
+  return apiFetch(`/api/admin/reports/${encodeURIComponent(reportId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
 }
 
 // Users
 
-// [{ id, name, email, username, role, createdAt, isDeleted }]
-export function getAdminUsers() {
-  return apiFetch("/api/admin/users", FRESH);
+// query: see usersQuery in pages/AdminPanel/adminPages.js. { data, page, limit, total }, newest first;
+// a user: { id, name, email, username, role, createdAt, isDeleted }.
+export function getAdminUsers(query) {
+  return apiFetch(`/api/admin/users?${query}`, FRESH);
 }
 
 // user -> reviewer sends the user an offer to accept (202, { status: "pending" });
@@ -53,12 +71,12 @@ export function unbanUser(userId) {
   return apiFetch(`/api/admin/users/${encodeURIComponent(userId)}/ban`, { method: "DELETE" });
 }
 
-// Admin only. Newest first, each with `active`.
+// Admin only. Newest first, each with `active` and `bannedByUser`.
 export function getAdminBans(limit = 100) {
   return apiFetch(`/api/admin/bans?limit=${limit}`, FRESH);
 }
 
-// Reviewer offers, newest first (max 100).
+// Reviewer offers, newest first (max 100), each with `offeredByUser`.
 export function getPromotionOffers() {
   return apiFetch("/api/admin/promotions", FRESH);
 }
@@ -68,7 +86,7 @@ export function cancelPromotionOffer(offerId) {
   return apiFetch(`/api/admin/promotions/${encodeURIComponent(offerId)}`, { method: "DELETE" });
 }
 
-// Admin only. [{ id, targetId, previousRole, newRole, changedAt, changedBy }]
+// Admin only. [{ id, targetId, targetUser, previousRole, newRole, changedAt, changedBy, changedByUser }]
 export function getRoleLog() {
   return apiFetch("/api/admin/role-log", FRESH);
 }
@@ -87,9 +105,10 @@ export function getHiddenReviews() {
 
 // Camera submissions
 
-// Each camera comes with `phone` (brand/model summary), `samples` and `videoModes`.
-export function getPendingCameras() {
-  return apiFetch("/api/cameras/pending", FRESH);
+// { data, page, limit, total }, oldest first. Each camera comes with `phone` (brand/model summary),
+// `samples` and `videoModes`.
+export function getPendingCameras(page = 1, limit = 50) {
+  return apiFetch(`/api/cameras/pending?page=${page}&limit=${limit}`, FRESH);
 }
 
 // status: "approved" | "rejected". An approval can carry corrected spec fields and a full `videoModes` list,
@@ -103,9 +122,10 @@ export function reviewCamera(cameraId, status, details = {}) {
 
 // Sample photos
 
-// { photos: [...] } with signed, one-hour URLs.
-export function getPendingMedia() {
-  return apiFetch("/api/admin/media/pending", FRESH);
+// { data, page, limit, total }, oldest first, with signed, one-hour URLs.
+export async function getPendingMedia(page = 1, limit = 50) {
+  const { photos, total } = await apiFetch(`/api/admin/media/pending?page=${page}&limit=${limit}`, FRESH);
+  return { data: photos, page, limit, total };
 }
 
 // status: "verified" | "deleted" (deleted removes the file). reason: optional, for the uploader.
@@ -114,6 +134,17 @@ export function reviewPhoto(id, status, reason) {
     method: "PATCH",
     body: JSON.stringify({ status, reason }),
   });
+}
+
+// Model codes
+
+// { data: [{ key, buildModel, createdAt, phone, addedBy: { id, name } | null }], page, limit, total }, newest first.
+export function getBuildModels(page = 1, limit = 50) {
+  return apiFetch(`/api/admin/build-models?page=${page}&limit=${limit}`, FRESH);
+}
+
+export function removeBuildModel(key) {
+  return apiFetch(`/api/admin/build-models/${encodeURIComponent(key)}`, { method: "DELETE" });
 }
 
 // Accepts exifFocalLength, exifFocalLength35mm, exifAperture, exifIso, exifShutterSpeed, exifDigitalZoom, widthPx, heightPx.

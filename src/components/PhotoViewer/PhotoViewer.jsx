@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { photoCameraLabel } from "../../utils/format";
 import { shotDetails } from "../../utils/shotDetails";
+import { photoActions } from "../../utils/moderation";
+import ContentMenu from "../ContentMenu/ContentMenu";
 import Icon from "../Icon/Icon";
 import "./PhotoViewer.css";
 
@@ -60,9 +62,10 @@ function Stat({ value, caption }) {
  *
  * photos: the gallery's loaded photos; total: how many there are in all (more are asked for with
  * onLoadMore when the last loaded one is shown); cameras: shotCameras() of the phone(s), for the
- * 35 mm equivalent and the zoom from the main camera.
+ * 35 mm equivalent and the zoom from the main camera; onUploaderBlocked: for a phone's gallery, whose photos
+ * can be reported and their uploaders blocked. It has to close the viewer: the photo is gone from the list.
  */
-export default function PhotoViewer({ photos, initialIndex, total, onLoadMore, loadingMore, cameras, onClose }) {
+export default function PhotoViewer({ photos, initialIndex, total, onLoadMore, loadingMore, cameras, onUploaderBlocked, onClose }) {
   const dialogRef = useRef(null);
   const swipeStart = useRef(null);
   const [requestedIndex, setIndex] = useState(initialIndex);
@@ -144,6 +147,15 @@ export default function PhotoViewer({ photos, initialIndex, total, onLoadMore, l
         <a className="photo-viewer-btn photo-viewer-original" href={photo.url} target="_blank" rel="noreferrer">
           <Icon name="download" /> <span>Original</span>
         </a>
+        {onUploaderBlocked && (
+          <ContentMenu
+            key={photo.id}
+            actions={photoActions(photo)}
+            target={{ type: "photo", id: photo.id }}
+            onBlocked={onUploaderBlocked}
+            buttonClass="photo-viewer-btn"
+          />
+        )}
       </header>
 
       <div className="photo-viewer-stage" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>

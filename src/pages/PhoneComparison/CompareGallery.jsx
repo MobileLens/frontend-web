@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import Icon from "../../components/Icon/Icon";
 import PhotoViewer from "../../components/PhotoViewer/PhotoViewer";
 import { openInViewer } from "../../components/PhotoViewer/openInViewer";
@@ -13,6 +14,7 @@ const ALL_LENSES = "all";
 // One phone's verified sample photos, from one camera or all of them.
 function PhotoColumn({ phone, cameraId }) {
   const [viewerIndex, setViewerIndex] = useState(null);
+  const [uploaderBlocked, setUploaderBlocked] = useState(false);
   const { photos, total, loading, error, hasMore, showMore, viewerLoadMore } =
     usePagedPhotos(phone.id, PHOTOS_PER_PAGE, cameraId);
 
@@ -26,6 +28,10 @@ function PhotoColumn({ phone, cameraId }) {
           onLoadMore={viewerLoadMore}
           loadingMore={loading}
           cameras={shotCameras(phone.cameras)}
+          onUploaderBlocked={() => {
+            setViewerIndex(null);
+            setUploaderBlocked(true);
+          }}
           onClose={() => setViewerIndex(null)}
         />
       )}
@@ -36,6 +42,11 @@ function PhotoColumn({ phone, cameraId }) {
         {total > 0 && <span className="compare-gallery-count">{total} {total === 1 ? "photo" : "photos"}</span>}
       </h3>
 
+      {uploaderBlocked && (
+        <p className="ui-alert ui-alert-success" role="status">
+          Uploader blocked. You won&apos;t see their photos. <Link to="/account" className="text-link">Blocked users</Link>
+        </p>
+      )}
       {error && <p className="compare-gallery-empty">{photos.length > 0 ? "Could not load more photos." : "Could not load photos."}</p>}
       {!error && !loading && photos.length === 0 && <p className="compare-gallery-empty">No sample photos yet.</p>}
 

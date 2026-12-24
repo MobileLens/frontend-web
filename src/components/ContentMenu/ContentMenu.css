@@ -1,0 +1,85 @@
+/* The ⋮ menu (report, block) and its dialogs */
+
+.content-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.content-menu-list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--card-bg);
+  box-shadow: var(--overlay-shadow);
+  list-style: none;
+}
+
+.content-menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.content-menu-list button:hover {
+  background-color: var(--surface-muted);
+}
+
+.moderation-dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background-color: var(--card-bg);
+  color: var(--text-primary);
+  text-align: left;
+  white-space: normal;
+}
+
+.moderation-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.moderation-dialog .ui-card-title {
+  overflow-wrap: anywhere;
+}
+
+.moderation-dialog textarea {
+  resize: vertical;
+}
+
+.moderation-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.moderation-reasons legend {
+  padding: 0;
+}
+
+.moderation-error {
+  margin-bottom: 1rem;
+}

@@ -18,7 +18,8 @@ import CameraForm from "./CameraForm";
 import { equivalentSource, formatCropFactor, isEquivalentApproximate } from "./cameraSpec";
 import { SingleSizeWarning } from "./PhotoSizesEditor";
 import PhoneDetailsForm from "./PhoneDetailsForm";
-import { EmptyNote, LoadState, Section } from "./adminUi";
+import { loadPageOrLast, withoutRow } from "./adminPages";
+import { EmptyNote, LoadState, Pager, Section } from "./adminUi";
 import { errorText, formatDateTime, phoneName, useAdminData } from "./adminUtils";
 
 function Spec({ label, children }) {
@@ -44,6 +45,8 @@ function sampleSummary(samples) {
     samples.needsZoomSamples && `focal lengths ${samples.focalLengthValues}/${samples.required}`,
   ].filter(Boolean).join(", ");
 }
+
+const PER_PAGE = 50;
 
 // The submissions of one phone, in the order they arrived; phones keep the order of their oldest one.
 function groupByPhone(cameras) {
@@ -85,7 +88,8 @@ function PhoneEditBox({ phoneId, notify, onSaved, onCancel }) {
   );
 }
 
-function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decide }) {
+// partial: the queue has more pages, so the phone may have more cameras than `group` holds.
+function PhoneGroup({ group, partial, notify, onDropped, onChanged, onPhoneChanged, decide }) {
   const [editingPhone, setEditingPhone] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [rejectingId, setRejectingId] = useState(null);
@@ -154,7 +158,7 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
               <Link to={`/phone/${group.id}`}>{phoneName(group.phone)}</Link>
             </h3>
             <span className="admin-meta">
-              {group.cameras.length} {group.cameras.length === 1 ? "camera" : "cameras"} waiting
+              {group.cameras.length} {group.cameras.length === 1 ? "camera" : "cameras"} {partial ? "on this page" : "waiting"}
               {approximateCount > 0 && ` · ${approximateCount} with an approximate equivalent, to approve one by one`}
             </span>
           </div>
@@ -285,12 +289,22 @@ function PhoneGroup({ group, notify, onDropped, onChanged, onPhoneChanged, decid
 }
 
 export default function CamerasTab({ notify, onChanged }) {
-  const { data: cameras, loading, reloading, error, setData, reload } = useAdminData(getPendingCameras);
+  const [page, setPage] = useState(1);
+  const load = useCallback(() => loadPageOrLast(getPendingCameras, page, PER_PAGE), [page]);
+  const { data, loading, reloading, error, setData, reload } = useAdminData(load);
+  const cameras = data?.data;
+  const totalPages = data ? Math.ceil(data.total / PER_PAGE) : 0;
 
-  // refresh: false when the caller refreshes the dashboard itself, once for many cameras.
-  function drop(id, refresh = true) {
-    setData((rows) => rows?.filter((row) => row.id !== id));
-    if (refresh) onChanged();
+  // The page is loaded again after a decision: the cameras after it move up, and "Next" would skip as many.
+  function refresh() {
+    reload();
+    onChanged();
+  }
+
+  // refreshNow: false when the caller refreshes itself, once for many cameras.
+  function drop(id, refreshNow = true) {
+    setData((prev) => withoutRow(prev, id));
+    if (refreshNow) refresh();
   }
 
   // Throws on failure so the edit form can show the message.
@@ -309,22 +323,18 @@ export default function CamerasTab({ notify, onChanged }) {
     }
   }
 
-  function phoneChanged() {
-    reload();
-    onChanged();
-  }
-
   const groups = groupByPhone(cameras);
 
   return (
-    <Section title="Waiting for review" count={cameras?.length}>
+    <Section title="Waiting for review" count={data?.total}>
       <p className="admin-hint admin-section-intro">
         Sample photos are informational: a camera can be approved without them, e.g. from the
         manufacturer's spec sheet. Use “Edit &amp; approve” to fix a camera, “Edit phone” to fix the phone itself.
       </p>
 
-      <LoadState loading={loading} reloading={reloading} error={error} errorMessage="Could not load camera submissions." />
-      {cameras?.length === 0 && <EmptyNote>No camera submissions are waiting.</EmptyNote>}
+      {/* Not while refilling the same page after a decision: the line would push the cameras down and up. */}
+      <LoadState loading={loading} reloading={reloading && data?.page !== page} error={error} errorMessage="Could not load camera submissions." />
+      {cameras?.length === 0 && !reloading && <EmptyNote>No camera submissions are waiting.</EmptyNote>}
 
       {groups.map((group) => (
         <PhoneGroup
@@ -333,10 +343,22 @@ export default function CamerasTab({ notify, onChanged }) {
           notify={notify}
           decide={decide}
           onDropped={drop}
-          onChanged={onChanged}
-          onPhoneChanged={phoneChanged}
+          onChanged={refresh}
+          onPhoneChanged={refresh}
+          partial={totalPages > 1}
         />
       ))}
+
+      {data && (
+        <Pager
+          page={data.page}
+          totalPages={totalPages}
+          onChange={(next) => {
+            setPage(next);
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
     </Section>
   );
 }

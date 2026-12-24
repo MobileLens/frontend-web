@@ -252,8 +252,21 @@
   color: var(--text-secondary);
 }
 
-.review-comment-delete {
+.review-comment-delete,
+.review-comment-head .content-menu {
   margin-left: auto;
+}
+
+.review-comment-delete + .content-menu {
+  margin-left: 0;
+}
+
+.review-byline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-self: stretch;
 }
 
 @media (max-width: 640px) {

@@ -35,25 +35,31 @@ spec rules, Node's built-in test runner, no extra packages).
 - **Catalogue** (`/browse`): search and the filters of the mobile apps (brands, required lenses, options per
   lens, any rear lens, every rear lens, front camera), with a live result count. Filters live in the URL.
 - **Phone page** (`/phone/:id`): a tab per lens with specs grouped as in the mobile apps, sample photos, favourites.
+  Photos and the phone itself can be reported, and a photo's uploader blocked.
 - **Compare** (`/compare`): 2–4 phones side by side (kept in the browser), lenses matched by role. The best
   value is judged on the 35 mm equivalent aperture and the max usable resolution.
 - **Reviews** (`/phone/:id/reviews`, `/review/:id`): likes and comments.
-- **Account** (`/account`): username, e-mail, password, reviewer invitation, data export, deletion.
+  Both can be reported and their authors blocked.
+- **Account** (`/account`): username, e-mail, password, blocked users, reviewer invitation, data export, deletion.
   Password reset at `/forgot-password` and `/reset-password`.
+- **Notifications** (`/notifications`): decisions about reviews, cameras and photos with the moderator's reason, comments,
+  reviewer invitations and role changes. The navbar shows how many are unread.
 - **Terms, privacy policy and account deletion** (`/terms`, `/privacy`, `/delete-account`, for the mobile apps and stores too): English and Polish, by the
   browser's language or `?lang=`. The texts are the Markdown files in `src/legal/`. While one has a
   [placeholder] or a draft note, `LEGAL_DRAFT` has to be true, which hides them from search engines (tests check this).
 - **Theme**: auto, light or dark, stored in the browser.
 - **Admin panel** (`/admin_panel`, moderators and admins):
-  - Overview: queues waiting for a moderator (reviews, cameras, gallery photos, phones), statistics,
+  - Overview: queues waiting for a moderator (reports, reviews, cameras, gallery photos, phones), statistics,
     recent bans and hidden reviews.
+  - Reports from users: open, resolved and dismissed ones; delete the reported comment or photo.
   - Reviews: publish or return pending reviews; admins restore or delete hidden ones.
     Admins hide published reviews and moderators delete comments from the review page.
   - Camera submissions, grouped by phone: approve all, approve (optionally with corrections) or reject one,
     and correct the phone itself.
   - Photos: verify, delete or correct the details of uploaded samples.
-  - Phones: add, edit and verify phones, upload images, add/edit/delete cameras and video
+  - Phones: add, edit and verify phones, upload images with their source, author and licence, add/edit/delete cameras and video
     modes, merge duplicates; admins delete phones.
+  - Model codes: recently added ones, to remove those on a wrong phone.
   - Brands: add and edit; admins delete empty brands.
   - Users: offer the reviewer role; admins change roles, ban/unban and delete accounts,
     and see bans, reviewer offers and the role change log.

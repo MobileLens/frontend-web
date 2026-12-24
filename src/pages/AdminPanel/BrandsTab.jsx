@@ -3,7 +3,8 @@ import Icon from "../../components/Icon/Icon";
 import { createBrand, deleteBrand, getBrands, updateBrand } from "../../api/brands";
 import { getCatalogue } from "../../api/smartphones";
 import { EmptyNote, Field, LoadState, Section } from "./adminUi";
-import { errorText, useAdminData, useBusyIds } from "./adminUtils";
+import { brandProblem } from "../../utils/requestErrors";
+import { useAdminData, useBusyIds } from "./adminUtils";
 
 function BrandForm({ brand, submitLabel, onSubmit, onCancel }) {
   const [name, setName] = useState(brand?.name || "");
@@ -25,7 +26,7 @@ function BrandForm({ brand, submitLabel, onSubmit, onCancel }) {
     try {
       await onSubmit({ name: name.trim(), logoUrl: logoUrl.trim() });
     } catch (err) {
-      setError(errorText(err, "Could not save the brand."));
+      setError(brandProblem(err, name.trim(), "Could not save the brand."));
       setSaving(false);
     }
   }
@@ -99,7 +100,7 @@ export default function BrandsTab({ isAdmin, notify }) {
         notify(`Deleted ${brand.name}.`);
         reload();
       } catch (err) {
-        notify(errorText(err, "Could not delete the brand."), "error");
+        notify(brandProblem(err, brand.name, "Could not delete the brand."), "error");
       }
     });
   }

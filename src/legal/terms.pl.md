@@ -36,7 +36,8 @@ Nie wolno też atakować serwisu, obchodzić limitów i blokad ani zakładać ko
 
 ## 5. Zgłoszenia i moderacja
 
-- Treści możesz zgłosić w aplikacji albo pisząc na contact@mobilens.tech. Na ten adres zgłosisz też użytkownika. Autora recenzji lub komentarza możesz zablokować w aplikacji.
+- Treści możesz zgłosić w aplikacji, na stronie albo pisząc na contact@mobilens.tech. Na ten adres zgłosisz też użytkownika.
+- W aplikacji i na stronie możesz zablokować autora recenzji lub komentarza albo osobę, która dodała zdjęcie do galerii. To osobne blokady, bo nie pokazujemy innym użytkownikom, kto dodał zdjęcie.
 - Część treści sprawdzamy przed publikacją. Zgłoszenia i odwołania rozpatrują ludzie. Dane aparatów mogą zostać zatwierdzone automatycznie, gdy zgodnie poda je kilka osób.
 - Możemy odrzucić, ukryć lub usunąć treść, a przy poważnych lub powtarzających się naruszeniach zablokować konto. Podamy powód, chyba że zabrania tego prawo.
 - Od decyzji możesz się odwołać w ciągu 6 miesięcy, pisząc na contact@mobilens.tech. Odpowiemy w ciągu 14 dni. Możesz też iść do sądu.

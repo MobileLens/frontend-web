@@ -1,0 +1,55 @@
+.notification-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--card-bg);
+}
+
+.notification {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.notification + .notification {
+  border-top: 1px solid var(--border-color);
+}
+
+.notification-body {
+  flex: 1 1 16rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notification-text,
+.notification-meta {
+  margin: 0;
+}
+
+.notification.is-unread .notification-text {
+  font-weight: 600;
+}
+
+.notification-new {
+  margin-right: 0.5rem;
+}
+
+.notification-link {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.notification-meta {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.notification-more {
+  margin-top: 1rem;
+}

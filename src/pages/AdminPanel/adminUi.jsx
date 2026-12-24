@@ -1,4 +1,5 @@
 import Icon from "../../components/Icon/Icon";
+import { loadError } from "../../utils/requestErrors";
 
 // Building blocks shared by the admin panel tabs.
 
@@ -35,7 +36,7 @@ export function ReleaseDate({ value }) {
 // `reloading` (a new search, page or refresh) replaces an error that belonged to the previous load.
 export function LoadState({ loading, reloading, error, errorMessage }) {
   if (reloading) return <p className="admin-empty" role="status">Loading…</p>;
-  if (error) return <p className="ui-alert ui-alert-error" role="alert">{errorMessage}</p>;
+  if (error) return <p className="ui-alert ui-alert-error" role="alert">{loadError(error, errorMessage)}</p>;
   if (loading) return <p className="admin-empty" role="status">Loading…</p>;
   return null;
 }

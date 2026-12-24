@@ -17,6 +17,7 @@ import { removeToken, saveToken } from "../../utils/auth";
 import { formatDate } from "../../utils/format";
 import { PASSWORD_MIN, passwordProblem } from "../../utils/password";
 import { errorText } from "../../api/client";
+import BlockedSection from "./BlockedSection";
 import "./Account.css";
 
 const ROLE_LABELS = {
@@ -485,6 +486,7 @@ function Account() {
         <ProfileSection key={currentUser.id} user={currentUser} onSaved={refreshUser} />
         <EmailSection user={currentUser} onSaved={refreshUser} />
         <PasswordSection />
+        <BlockedSection key={`blocked-${currentUser.id}`} />
         <DataSection />
         <DeleteSection />
       </div>

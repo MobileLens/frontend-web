@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import Icon from "../../components/Icon/Icon";
 import {
   banUser,
@@ -11,12 +11,20 @@ import {
   getRoleLog,
   unbanUser,
 } from "../../api/admin";
+import { loadPageOrLast, usersQuery } from "./adminPages";
 import { DataTable, EmptyNote, Field, LoadState, Pager, Section } from "./adminUi";
 import { ROLES, ROLE_LABELS, errorText, formatDate, formatDateTime, useAdminData, useBusyIds } from "./adminUtils";
 
 const PAGE_SIZE = 25;
+const SEARCH_DELAY_MS = 300;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const none = () => Promise.resolve([]);
+
+// user: { name, username }, null when unknown.
+function personName(user) {
+  if (!user) return "Unknown user";
+  return user.username ? `${user.name} (@${user.username})` : user.name;
+}
 
 const BAN_DURATIONS = [
   ["1", "1 day"],
@@ -119,20 +127,30 @@ function BanForm({ user, onBanned, onCancel }) {
 }
 
 export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
-  const users = useAdminData(getAdminUsers);
+  const [text, setText] = useState("");
+  const [filters, setFilters] = useState({ q: "", role: "", showDeleted: false, page: 1 });
+  const loadUsers = useCallback(() => {
+    const { page, ...rest } = filters;
+    return loadPageOrLast((number, limit) => getAdminUsers(usersQuery({ ...rest, page: number, limit })), page, PAGE_SIZE);
+  }, [filters]);
+  const users = useAdminData(loadUsers);
   const bans = useAdminData(isAdmin ? getAdminBans : none);
   const promotions = useAdminData(getPromotionOffers);
   const roleLog = useAdminData(isAdmin ? getRoleLog : none);
 
-  const [filter, setFilter] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [showDeleted, setShowDeleted] = useState(false);
-  const [page, setPage] = useState(1);
   const [banningId, setBanningId] = useState(null);
   const { isBusy, run: runFor } = useBusyIds();
 
-  const names = new Map((users.data || []).map((user) => [user.id, user.username ? `${user.name} (@${user.username})` : user.name]));
-  const nameOf = (id) => (id ? names.get(id) || "Unknown user" : "—");
+  // Any filter starts from page 1.
+  const filterBy = (changes) => setFilters((prev) => ({ ...prev, ...changes, page: 1 }));
+
+  // One request once the typing stops, not one per letter.
+  useEffect(() => {
+    const q = text.trim();
+    if (q === filters.q) return undefined;
+    const timer = setTimeout(() => setFilters((prev) => ({ ...prev, q, page: 1 })), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [text, filters.q]);
 
   const activeBans = new Map((bans.data || []).filter((ban) => ban.active).map((ban) => [ban.userId, ban]));
   const pendingOffers = new Map(
@@ -191,16 +209,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
     run(offer.userId, () => cancelPromotionOffer(offer.id), "Offer withdrawn.", "Could not withdraw the offer.");
   }
 
-  const query = filter.trim().toLowerCase();
-  const visible = (users.data || [])
-    .filter((user) => showDeleted || !user.isDeleted)
-    .filter((user) => !roleFilter || user.role === roleFilter)
-    .filter((user) => !query || [user.name, user.username, user.email].some((value) => value?.toLowerCase().includes(query)))
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-  const totalPages = Math.ceil(visible.length / PAGE_SIZE);
-  const currentPage = Math.min(page, Math.max(totalPages, 1));
-  const pageRows = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const pageRows = users.data?.data ?? [];
 
   function userActions(user) {
     if (user.isDeleted) return null;
@@ -256,27 +265,22 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
 
   return (
     <>
-      <Section title="Accounts" count={users.data ? visible.length : undefined}>
+      <Section title="Accounts" count={users.data?.total}>
         <div className="admin-toolbar">
           <input
             className="ui-input"
             type="search"
             placeholder="Name, username or e-mail…"
             aria-label="Filter users"
-            value={filter}
-            onChange={(event) => {
-              setFilter(event.target.value);
-              setPage(1);
-            }}
+            maxLength={100}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
           />
           <select
             className="ui-select"
             aria-label="Filter by role"
-            value={roleFilter}
-            onChange={(event) => {
-              setRoleFilter(event.target.value);
-              setPage(1);
-            }}
+            value={filters.role}
+            onChange={(event) => filterBy({ role: event.target.value })}
           >
             <option value="">All roles</option>
             {ROLES.map((role) => (
@@ -284,7 +288,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
             ))}
           </select>
           <label className="ui-check">
-            <input type="checkbox" checked={showDeleted} onChange={(event) => setShowDeleted(event.target.checked)} />
+            <input type="checkbox" checked={filters.showDeleted} onChange={(event) => filterBy({ showDeleted: event.target.checked })} />
             Show deleted
           </label>
         </div>
@@ -296,10 +300,10 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
         )}
 
         <LoadState loading={users.loading} reloading={users.reloading} error={users.error} errorMessage="Could not load users." />
-        {users.data && visible.length === 0 && <EmptyNote>No users match.</EmptyNote>}
+        {users.data && pageRows.length === 0 && !users.reloading && <EmptyNote>No users match.</EmptyNote>}
 
         {pageRows.length > 0 && (
-          <div className="admin-table-wrapper">
+          <div className={`admin-table-wrapper ${users.reloading ? "admin-stale" : ""}`} aria-busy={users.reloading}>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -347,7 +351,13 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
           </div>
         )}
 
-        <Pager page={currentPage} totalPages={totalPages} onChange={setPage} />
+        {users.data && (
+          <Pager
+            page={users.data.page}
+            totalPages={Math.ceil(users.data.total / PAGE_SIZE)}
+            onChange={(page) => setFilters((prev) => ({ ...prev, page }))}
+          />
+        )}
       </Section>
 
       <Section title="Reviewer offers">
@@ -358,7 +368,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
             emptyMessage="No offers yet."
             columns={[
               { key: "userName", label: "User" },
-              { key: "offeredBy", label: "Offered by", render: (row) => nameOf(row.offeredBy) },
+              { key: "offeredBy", label: "Offered by", render: (row) => personName(row.offeredByUser) },
               { key: "createdAt", label: "Sent", render: (row) => formatDateTime(row.createdAt) },
               {
                 key: "status",
@@ -391,7 +401,7 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
                 columns={[
                   { key: "userName", label: "User" },
                   { key: "reason", label: "Reason" },
-                  { key: "bannedBy", label: "By", render: (row) => nameOf(row.bannedBy) },
+                  { key: "bannedBy", label: "By", render: (row) => personName(row.bannedByUser) },
                   { key: "createdAt", label: "Banned", render: (row) => formatDateTime(row.createdAt) },
                   { key: "expiresAt", label: "Ends", render: (row) => (row.expiresAt ? formatDateTime(row.expiresAt) : "Never") },
                   { key: "status", label: "Status", render: banStatus },
@@ -422,13 +432,13 @@ export default function UsersTab({ currentUser, isAdmin, notify, onChanged }) {
                 rows={[...roleLog.data].sort((a, b) => new Date(b.changedAt) - new Date(a.changedAt))}
                 emptyMessage="No role changes yet."
                 columns={[
-                  { key: "targetId", label: "User", render: (row) => nameOf(row.targetId) },
+                  { key: "targetId", label: "User", render: (row) => personName(row.targetUser) },
                   {
                     key: "change",
                     label: "Change",
                     render: (row) => `${ROLE_LABELS[row.previousRole] || row.previousRole} → ${ROLE_LABELS[row.newRole] || row.newRole}`,
                   },
-                  { key: "changedBy", label: "By", render: (row) => nameOf(row.changedBy) },
+                  { key: "changedBy", label: "By", render: (row) => personName(row.changedByUser) },
                   { key: "changedAt", label: "When", render: (row) => formatDateTime(row.changedAt) },
                 ]}
               />

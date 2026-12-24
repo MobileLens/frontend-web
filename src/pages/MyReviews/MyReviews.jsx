@@ -6,6 +6,7 @@ import Icon from "../../components/Icon/Icon";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
 import { formatDate } from "../../utils/format";
+import { loadError } from "../../utils/requestErrors";
 import { decisionReason, withoutCaptions } from "../../utils/reviewCaptions";
 import { errorText } from "../../api/client";
 import "../../styles/reviews.css";
@@ -67,7 +68,7 @@ export default function MyReviews() {
       (err) => {
         console.error(err);
         if (ignore) return;
-        setError("Could not load your reviews.");
+        setError(loadError(err, "Could not load your reviews."));
         setLoading(false);
       },
     );

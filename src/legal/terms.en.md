@@ -36,7 +36,8 @@ You also may not attack the service, get around limits and bans, or create accou
 
 ## 5. Reports and moderation
 
-- You can report content in the app or by writing to contact@mobilens.tech. Write to the same address to report a user. You can block the author of a review or comment in the app.
+- You can report content in the app, on the website or by writing to contact@mobilens.tech. Write to the same address to report a user.
+- In the app and on the website, you can block the author of a review or comment, or the person who uploaded a gallery photo. These blocks are separate, because we don't show other users who uploaded a photo.
 - We check some content before it's published. People handle reports and appeals. Camera data may be approved automatically when several people submit matching values.
 - We may reject, hide or remove content and, for serious or repeated violations, ban an account. We'll give the reason unless the law forbids it.
 - You can appeal within 6 months by writing to contact@mobilens.tech. We'll answer within 14 days. You can also go to court.

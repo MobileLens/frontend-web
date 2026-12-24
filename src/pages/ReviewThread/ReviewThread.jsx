@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import Icon from "../../components/Icon/Icon";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
@@ -9,6 +9,7 @@ import { useAuth } from "../../context/useAuth";
 import { phoneReviewsMeta } from "../../seo/meta";
 import { useDocumentMeta } from "../../seo/useDocumentMeta";
 import { formatDate } from "../../utils/format";
+import { loadError } from "../../utils/requestErrors";
 import { withoutCaptions } from "../../utils/reviewCaptions";
 import "../../styles/reviews.css";
 
@@ -22,6 +23,13 @@ const FILTERS = [
 function ReviewThread() {
   const { phoneId } = useParams();
   const { currentUser } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Set by the review page after its author was blocked; shown once, a reload doesn't bring it back.
+  const [notice] = useState(location.state?.notice || "");
+  useEffect(() => {
+    if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
 
   const [phone, setPhone] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -49,7 +57,7 @@ function ReviewThread() {
       } catch (err) {
         console.error(err);
         if (ignore) return;
-        setError("Could not load reviews.");
+        setError(loadError(err, "Could not load reviews."));
         // The previous filter's reviews aren't left listed under the new one.
         setReviews([]);
       } finally {
@@ -82,6 +90,8 @@ function ReviewThread() {
     <main className="page">
       <div className="page-narrow">
         <Link to={`/phone/${phoneId}`} className="text-link review-back"><Icon name="arrowLeft" /> {phoneName}</Link>
+
+        {notice && <p className="ui-alert ui-alert-success review-notice" role="status">{notice}</p>}
 
         <div className="page-header review-thread-header">
           <div>

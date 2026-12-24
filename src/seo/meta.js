@@ -61,6 +61,7 @@ const STATIC_PAGES = {
   "/reset-password": { title: titled("Set a new password"), noindex: true },
   "/favorites": { title: titled("Favorites"), noindex: true },
   "/account": { title: titled("Account"), noindex: true },
+  "/notifications": { title: titled("Notifications"), noindex: true },
   "/admin_panel": { title: titled("Admin panel"), noindex: true },
   "/review/new": { title: titled("Write a review"), noindex: true },
   "/reviews/mine": { title: titled("My reviews"), noindex: true },

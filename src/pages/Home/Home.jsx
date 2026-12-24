@@ -4,7 +4,8 @@ import { SEARCH_MAX, getSmartphones, prefetchSmartphone } from "../../api/smartp
 import Icon from "../../components/Icon/Icon";
 import { CompareButton, PhoneCard, PhoneGridSkeleton, PhoneImage } from "../../components/PhoneCard/PhoneCard";
 import PhoneRow from "../../components/PhoneRow/PhoneRow";
-import { formatReleaseDate, formatViews } from "../../utils/format";
+import { formatReleaseDate, phoneViews } from "../../utils/format";
+import { loadError } from "../../utils/requestErrors";
 import "./Home.css";
 
 const TRENDING_COUNT = 12;
@@ -91,7 +92,7 @@ function Home() {
         console.error(error);
 
         if (!ignore) {
-          setCatalogError("Could not load phones.");
+          setCatalogError(loadError(error, "Could not load phones."));
         }
       } finally {
         if (!ignore) {
@@ -171,7 +172,7 @@ function Home() {
                 <PhoneCard
                   phone={phone}
                   rank={index + 1}
-                  meta={formatViews(phone.viewCount)}
+                  meta={phoneViews(phone, "trending")}
                 />
               </li>
             ))}

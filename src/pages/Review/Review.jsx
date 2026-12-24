@@ -12,6 +12,7 @@ import {
   setReviewStatus,
   unlikeReview,
 } from "../../api/reviews";
+import ContentMenu from "../../components/ContentMenu/ContentMenu";
 import Icon from "../../components/Icon/Icon";
 import ReasonForm from "../../components/ReasonForm/ReasonForm";
 import PhotoViewer from "../../components/PhotoViewer/PhotoViewer";
@@ -21,6 +22,8 @@ import { useAuth } from "../../context/useAuth";
 import { notFoundMeta, reviewMeta } from "../../seo/meta";
 import { useDocumentMeta } from "../../seo/useDocumentMeta";
 import { formatDateTime } from "../../utils/format";
+import { contentActions, withoutAuthor } from "../../utils/moderation";
+import { loadError } from "../../utils/requestErrors";
 import { decisionReason, splitCaptions } from "../../utils/reviewCaptions";
 import { canPublishReviews } from "../ReviewEditor/reviewDraft";
 import { errorText } from "../../api/client";
@@ -41,6 +44,8 @@ const AUTHOR_NOTES = {
   hidden: "An administrator hid this review. Edit it if needed, then ask for it to be published again.",
 };
 
+const BLOCKED_NOTICE = "User blocked. You won't see their reviews and comments.";
+
 const COMMENT_MAX = 2000;
 const COMMENTS_PER_PAGE = 50; // the same as the first page in getReviewById
 
@@ -57,7 +62,7 @@ function Review() {
   const { reviewId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, isStaff, isAdmin } = useAuth();
+  const { currentUser, signedIn, isStaff, isAdmin } = useAuth();
   // Set by the editor after saving.
   const [notice, setNotice] = useState(location.state?.notice || "");
   // The editor's message is shown once: a reload doesn't bring it back.
@@ -94,7 +99,7 @@ function Review() {
         if (!ignore) setReview(data);
       } catch (reviewError) {
         console.error("Could not load review:", reviewError);
-        if (!ignore) setError(reviewError.status === 404 ? "Review not found." : "Could not load review.");
+        if (!ignore) setError(reviewError.status === 404 ? "Review not found." : loadError(reviewError, "Could not load review."));
       } finally {
         if (!ignore) setLoading(false);
       }
@@ -235,6 +240,22 @@ function Review() {
     }
   }
 
+  // The blocked person's content goes at once: their review closes, their comments leave the list.
+  function handleBlocked(authorId) {
+    if (authorId === review.authorId) {
+      navigate(`/phone/${review.smartphoneId}/reviews`, { replace: true, state: { notice: BLOCKED_NOTICE } });
+      return;
+    }
+
+    setNotice(BLOCKED_NOTICE);
+    setReview((prev) => ({ ...prev, comments: withoutAuthor(prev.comments, authorId) }));
+    // From the start again: theirs further on count in the total too, and how many there are isn't known here.
+    getReviewComments(review.id, 1, COMMENTS_PER_PAGE).then(
+      (comments) => setReview((prev) => ({ ...prev, comments })),
+      (err) => console.error("Could not load comments:", err),
+    );
+  }
+
   useDocumentMeta(
     error === "Review not found." ? notFoundMeta(`/review/${reviewId}`, "Review not found") : review && reviewMeta(review),
   );
@@ -251,6 +272,7 @@ function Review() {
   const updatedAt = formatDateTime(review.updatedAt);
   // Logging in comes back to this review.
   const loginState = { from: location.pathname + location.search };
+  const viewer = { userId: currentUser?.id, signedIn };
   const isAuthor = Boolean(currentUser) && review.authorId === currentUser.id;
   const canPublish = canPublishReviews(currentUser?.role);
   // The automatic captions at the end of the text ("*Photo 1: Shot on …*") go under the photos.
@@ -385,9 +407,20 @@ function Review() {
               </span>
             ))}
           </p>
-          <p className="review-meta">
-            By {review.authorName || "a deleted user"}{updatedAt && ` · ${updatedAt}`}
-          </p>
+          <div className="review-byline">
+            <p className="review-meta">
+              By {review.authorName || "a deleted user"}{updatedAt && ` · ${updatedAt}`}
+            </p>
+            {/* only published content can be reported */}
+            {review.status === "published" && (
+              <ContentMenu
+                actions={contentActions(review, viewer)}
+                target={{ type: "review", id: review.id }}
+                author={{ id: review.authorId, name: review.authorName }}
+                onBlocked={() => handleBlocked(review.authorId)}
+              />
+            )}
+          </div>
         </header>
 
         <div className="review-body">
@@ -477,6 +510,14 @@ function Review() {
                         <button type="button" className="ui-btn ui-btn-small review-comment-delete" onClick={() => handleDeleteComment(comment)}>
                           <Icon name="trash" /> Delete
                         </button>
+                      )}
+                      {review.status === "published" && (
+                        <ContentMenu
+                          actions={contentActions(comment, viewer)}
+                          target={{ type: "comment", id: comment.id }}
+                          author={{ id: comment.authorId, name: comment.authorName }}
+                          onBlocked={() => handleBlocked(comment.authorId)}
+                        />
                       )}
                     </div>
                     <p>{comment.content}</p>

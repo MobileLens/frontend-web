@@ -12,6 +12,7 @@ import {
 } from "../../api/compare";
 import { addFavorite, getFavorites, removeFavorite } from "../../api/favorites";
 import { getReviewsBySmartphoneId } from "../../api/reviews";
+import ContentMenu from "../../components/ContentMenu/ContentMenu";
 import CameraSpecs from "../../components/CameraSpecs/CameraSpecs";
 import Icon from "../../components/Icon/Icon";
 import { PhoneImage } from "../../components/PhoneCard/PhoneCard";
@@ -21,6 +22,7 @@ import { useAuth } from "../../context/useAuth";
 import { notFoundMeta, phoneMeta } from "../../seo/meta";
 import { useDocumentMeta } from "../../seo/useDocumentMeta";
 import { recordRecentPhone } from "../../utils/recentPhones";
+import { loadError } from "../../utils/requestErrors";
 import { shotCameras } from "../../utils/shotDetails";
 import { formatEquivalentFocal, sortCameras } from "../../utils/camera";
 import {
@@ -34,6 +36,7 @@ import { usePagedPhotos } from "../../utils/usePagedPhotos";
 import "./PhoneSpecifications.css";
 
 const PHOTOS_PER_PAGE = 12;
+const PHONE_ACTIONS = { report: true, block: false };
 
 const LENS_NAMES = { wide: "Wide", ultrawide: "Ultra-wide", tele: "Telephoto", macro: "Macro", other: "Other" };
 
@@ -45,6 +48,7 @@ function lensTabName(camera) {
 
 function SamplePhotos({ phoneId, cameras }) {
   const [viewerIndex, setViewerIndex] = useState(null);
+  const [uploaderBlocked, setUploaderBlocked] = useState(false);
   const { photos, total, loading, error, hasMore, showMore, viewerLoadMore } =
     usePagedPhotos(phoneId, PHOTOS_PER_PAGE);
 
@@ -58,6 +62,10 @@ function SamplePhotos({ phoneId, cameras }) {
           onLoadMore={viewerLoadMore}
           loadingMore={loading}
           cameras={shotCameras(cameras)}
+          onUploaderBlocked={() => {
+            setViewerIndex(null);
+            setUploaderBlocked(true);
+          }}
           onClose={() => setViewerIndex(null)}
         />
       )}
@@ -65,6 +73,12 @@ function SamplePhotos({ phoneId, cameras }) {
       <h2 className="phone-section-title">
         Sample Photos {total > 0 && <span className="section-count">{total}</span>}
       </h2>
+
+      {uploaderBlocked && (
+        <p className="ui-alert ui-alert-success photo-notice" role="status">
+          Uploader blocked. You won&apos;t see their photos. <Link to="/account" className="text-link">Blocked users</Link>
+        </p>
+      )}
 
       {error && (
         <p className="section-empty section-error">
@@ -282,7 +296,7 @@ function PhoneDetails({ phoneId }) {
       },
       (err) => {
         console.error(err);
-        if (!ignore) setError(err.status === 404 ? "Phone not found." : "Could not load phone information.");
+        if (!ignore) setError(err.status === 404 ? "Phone not found." : loadError(err, "Could not load phone information."));
       },
     );
 
@@ -416,6 +430,8 @@ function PhoneDetails({ phoneId }) {
                 {reviews === 0 ? "No reviews yet" : "Reviews"}
                 {reviews > 0 && <span className="phone-review-count">{reviews}</span>}
               </Link>
+
+              <ContentMenu actions={PHONE_ACTIONS} target={{ type: "phone", id: phoneId }} buttonClass="ui-btn" />
             </div>
 
             {compareMessage && <p className="compare-alert">{compareMessage}</p>}

@@ -1,5 +1,8 @@
 import { clearCache } from "./cache";
 import { getToken, removeToken } from "../utils/auth";
+import { retryAfterSeconds } from "../utils/requestErrors";
+
+export { errorText } from "../utils/requestErrors";
 
 // Empty in dev (Vite proxies /api); builds get the API's address from vite.config.js.
 const API_URL = import.meta.env.VITE_API_URL ?? "";
@@ -63,6 +66,7 @@ export async function apiFetch(endpoint, { keepCache = false, anonymous = false,
     error.status = response.status;
     error.code = errorData?.code;
     error.data = errorData;
+    error.retryAfter = retryAfterSeconds(response.headers.get("Retry-After"));
     throw error;
   }
 
@@ -73,13 +77,4 @@ export async function apiFetch(endpoint, { keepCache = false, anonymous = false,
   // 204, or a 200 with an empty body: response.json() would throw on "".
   const text = await response.text();
   return text ? JSON.parse(text) : null;
-}
-
-// What to tell the user about a failed request: the backend's own message when it sent one,
-// otherwise `fallback` (never "API error: 500" or the browser's network error text).
-// Errors the app throws itself (no "API error" prefix) keep their message.
-export function errorText(err, fallback) {
-  if (err?.network) return `${fallback} Check your connection and try again.`;
-  const message = err?.message;
-  return message && !message.startsWith("API error") ? message : fallback;
 }

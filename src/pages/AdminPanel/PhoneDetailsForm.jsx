@@ -4,6 +4,7 @@ import { uploadDeviceImage } from "../../api/admin";
 import { getBrands } from "../../api/brands";
 import { Field } from "./adminUi";
 import { errorText } from "./adminUtils";
+import { SOURCE_FIELDS, pictureSource, sourceProblem, sourceValues } from "./pictureSource";
 
 const RELEASE_DATE = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;
 // POST/PATCH /api/smartphones take at most 20 model codes.
@@ -32,8 +33,9 @@ function parseCodes(text) {
 
 /**
  * Brand, model, release date, model codes and image of a phone (new or existing).
- * onSubmit({ brandId, modelName, releaseDate, buildModels, imageUrl? }) may throw; `imageUrl`
- * is only present when the image changed (a storage URL, or null to remove it).
+ * onSubmit({ brandId, modelName, releaseDate, buildModels, imageUrl?, imageSourceUrl?, imageAuthor?, imageLicence? })
+ * may throw; `imageUrl` is only present when the image changed (a storage URL, or null to remove it), and the
+ * source fields only when there is an image.
  */
 export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCancel }) {
   const [brands, setBrands] = useState([]);
@@ -42,6 +44,8 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
   const [releaseDate, setReleaseDate] = useState(phone?.releaseDate || "");
   const [codes, setCodes] = useState((phone?.buildModels || []).join(", "));
   const [image, setImage] = useState({ preview: phone?.imageThumbUrl || phone?.imageUrl || null, changed: false, value: null });
+
+  const [source, setSource] = useState(() => pictureSource(phone));
 
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -81,6 +85,8 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
     try {
       const uploaded = await uploadDeviceImage(file);
       setImage({ preview: uploaded.imageThumbUrl || uploaded.url, changed: true, value: uploaded.storageUrl });
+      // They described the picture this one replaces. A second upload before saving keeps what was just typed.
+      if (!image.changed) setSource(pictureSource());
     } catch (err) {
       setError(errorText(err, "Could not upload the image."));
     } finally {
@@ -102,6 +108,11 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
       return setError(`Enter at most ${MAX_CODES} model codes (now ${buildModels.length}).`);
     }
 
+    if (image.preview) {
+      const problem = sourceProblem(source, { newPicture: image.changed });
+      if (problem) return setError(problem);
+    }
+
     const values = {
       brandId,
       modelName: modelName.trim(),
@@ -109,6 +120,7 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
       buildModels,
     };
     if (image.changed) values.imageUrl = image.value;
+    if (image.preview) Object.assign(values, sourceValues(source));
 
     setSaving(true);
     setError("");
@@ -166,7 +178,10 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
                 type="button"
                 className="ui-btn ui-btn-small"
                 disabled={uploading || saving}
-                onClick={() => setImage({ preview: null, changed: true, value: null })}
+                onClick={() => {
+                  setImage({ preview: null, changed: true, value: null });
+                  setSource(pictureSource());
+                }}
               >
                 <Icon name="trash" /> Remove image
               </button>
@@ -174,6 +189,22 @@ export default function PhoneDetailsForm({ phone, submitLabel, onSubmit, onCance
           </div>
         </div>
       </div>
+
+      {image.preview && (
+        <div className="admin-form-grid">
+          {SOURCE_FIELDS.map(({ key, label, hint, max }) => (
+            <Field key={key} label={label} hint={hint}>
+              <input
+                className="ui-input"
+                type={key === "imageSourceUrl" ? "url" : "text"}
+                value={source[key]}
+                maxLength={max}
+                onChange={(event) => setSource((prev) => ({ ...prev, [key]: event.target.value }))}
+              />
+            </Field>
+          ))}
+        </div>
+      )}
 
       {error && <p className="ui-alert ui-alert-error" role="alert">{error}</p>}
 

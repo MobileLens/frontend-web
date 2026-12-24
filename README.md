@@ -44,8 +44,8 @@ spec rules, Node's built-in test runner, no extra packages).
   Password reset at `/forgot-password` and `/reset-password`.
 - **Notifications** (`/notifications`): decisions about reviews, cameras and photos with the moderator's reason, comments,
   reviewer invitations and role changes. The navbar shows how many are unread.
-- **Terms, privacy policy and account deletion** (`/terms`, `/privacy`, `/delete-account`, for the mobile apps and stores too): English and Polish, by the
-  browser's language or `?lang=`. The texts are the Markdown files in `src/legal/`. While one has a
+- **Terms, privacy policy and account deletion** (`/terms`, `/privacy`, `/delete-account`, for the mobile apps and stores too): in English, or in
+  Polish with `?lang=pl`. The texts are the Markdown files in `src/legal/`. While one has a
   [placeholder] or a draft note, `LEGAL_DRAFT` has to be true, which hides them from search engines (tests check this).
 - **Theme**: auto, light or dark, stored in the browser.
 - **Admin panel** (`/admin_panel`, moderators and admins):

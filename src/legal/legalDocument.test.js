@@ -8,21 +8,14 @@ const read = (name) => readFileSync(new URL(`./${name}.md`, import.meta.url), "u
 const NAMES = ["terms.en", "terms.pl", "privacy.en", "privacy.pl", "delete-account.en", "delete-account.pl"];
 const TABLES = { terms: 0, privacy: 2, "delete-account": 1 };
 
-test("the language in the address wins over the browser's", () => {
-  assert.equal(legalLanguage("pl", ["en-US"]), "pl");
-  assert.equal(legalLanguage("en", ["pl-PL"]), "en");
+test("the address chooses the language", () => {
+  assert.equal(legalLanguage("pl"), "pl");
+  assert.equal(legalLanguage("en"), "en");
 });
 
-test("without a supported language in the address, the browser's first supported one is used", () => {
-  assert.equal(legalLanguage(null, ["pl-PL", "en"]), "pl");
-  assert.equal(legalLanguage(null, ["de", "pl"]), "pl");
-  assert.equal(legalLanguage("xx", ["en-GB", "pl"]), "en");
-});
-
-test("anything else reads English", () => {
-  assert.equal(legalLanguage(null, ["de-DE"]), "en");
-  assert.equal(legalLanguage(null, undefined), "en");
-  assert.equal(legalLanguage(null, ["plx"]), "en");
+test("English is the default, whatever the browser's language", () => {
+  assert.equal(legalLanguage(null, ["pl-PL", "pl"]), "en");
+  for (const unsupported of ["", "xx", "PL", "toString"]) assert.equal(legalLanguage(unsupported), "en");
 });
 
 test("splits off the title and the tables, keeping the order", () => {

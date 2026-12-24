@@ -58,13 +58,13 @@ function LegalTable({ head, rows, components }) {
 // the app stores link to the last, so all of them work without signing in.
 export default function Legal({ kind }) {
   const [searchParams] = useSearchParams();
-  const language = legalLanguage(searchParams.get("lang"), navigator.languages);
+  const language = legalLanguage(searchParams.get("lang"));
   const { title, blocks } = DOCUMENTS[kind][language];
   const components = COMPONENTS[language];
 
   return (
     <main className="page">
-      <article className="page-narrow" lang={language}>
+      <article className="page-inner" lang={language}>
         <header className="page-header">
           <h1 className="page-title">{title}</h1>
           <nav className="legal-languages" aria-label="Language">

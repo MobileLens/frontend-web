@@ -6,10 +6,9 @@ export const LEGAL_DRAFT = false;
 
 export const LEGAL_LANGUAGES = { en: "English", pl: "Polski" };
 
-// ?lang= in the address, else the first of the browser's languages we have, else English.
-export function legalLanguage(requested, browserLanguages) {
-  const wanted = [requested, ...(browserLanguages ?? []).map((tag) => tag.toLowerCase().split("-")[0])];
-  return wanted.find((language) => language && Object.hasOwn(LEGAL_LANGUAGES, language)) ?? "en";
+// ?lang= in the address, else English like the rest of the site, whatever the browser's language.
+export function legalLanguage(requested) {
+  return Object.hasOwn(LEGAL_LANGUAGES, requested) ? requested : "en";
 }
 
 const tableCells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());

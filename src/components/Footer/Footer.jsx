@@ -92,14 +92,17 @@ function Footer() {
           </nav>
         )}
 
+        <nav aria-label="Legal">
+          <h2>Legal</h2>
+          <ul>
+            <li><Link to="/terms">Terms of Service</Link></li>
+            <li><Link to="/privacy">Privacy Policy</Link></li>
+          </ul>
+        </nav>
       </div>
 
       <div className="site-footer-bottom">
         <span>© {new Date().getFullYear()} Mobilens</span>
-        <nav className="site-footer-legal" aria-label="Legal">
-          <Link to="/terms">Terms of Service</Link>
-          <Link to="/privacy">Privacy Policy</Link>
-        </nav>
         <div className="site-footer-settings">
           <ThemeSwitch />
           <UiScaleSwitch />

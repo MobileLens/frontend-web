@@ -10,6 +10,7 @@ import {
   addScreenshots,
   bugReportProblem,
   crashDetails,
+  descriptionProblem,
   issueDraft,
   pagePath,
   reportFacts,
@@ -20,6 +21,18 @@ import {
 const failure = (status, code) => Object.assign(new Error("Backend text"), { status, code });
 const offline = Object.assign(new Error("API error: network"), { network: true });
 const picture = (name, extra = {}) => ({ name, type: "image/png", size: 1000, lastModified: 1, ...extra });
+
+describe("the description", () => {
+  test("says how much is needed when there is too little, without counting spaces around it", () => {
+    const tooShort = "Describe the problem in 10 to 2000 characters.";
+    for (const text of ["", "test", "123456789", "   test       "]) assert.equal(descriptionProblem(text), tooShort, JSON.stringify(text));
+  });
+
+  test("has no problem with enough text", () => {
+    assert.equal(descriptionProblem("1234567890"), "");
+    assert.equal(descriptionProblem("The photos don't load on my phone"), "");
+  });
+});
 
 describe("the page a report is about", () => {
   test("only a path on this site, without its parameters", () => {

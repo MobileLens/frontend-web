@@ -26,6 +26,7 @@ If you can't sign in, write to contact@mobilens.tech from the address your accou
 | Reviews, comments and likes | Kept, shown as from "Deleted Account" |
 | Photos and camera data | Kept in the catalogue, without your name |
 | Content reports, ban and role history | Deleted after 3 years, as the privacy policy describes; until then kept without your name or e-mail |
+| Bug and wrong-specs reports | Deleted a year after they are closed; until then kept without your name or e-mail |
 | Backups | Gone within about 30 days |
 
 ## Deleting only some data, without the account

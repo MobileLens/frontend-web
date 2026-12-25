@@ -819,3 +819,65 @@ a.admin-list-title:hover {
   -webkit-line-clamp: 4;
   overflow-wrap: anywhere;
 }
+
+/* Zgłoszenia błędów */
+
+.bug-description {
+  margin: 0.25rem 0 0.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bug-facts {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+}
+
+.bug-facts > div {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.bug-facts dt {
+  color: var(--text-secondary);
+}
+
+.bug-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bug-screenshots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.bug-crash {
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.bug-crash summary {
+  cursor: pointer;
+}
+
+.bug-crash pre {
+  max-height: 20rem;
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--surface-muted);
+  font-size: 0.75rem;
+}
+
+.bug-issue-form {
+  margin: 0.75rem 0 0;
+}
+
+.bug-issue-form textarea {
+  resize: vertical;
+}

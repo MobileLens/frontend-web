@@ -9,15 +9,16 @@ export function getAdminDashboard() {
   return apiFetch("/api/admin/dashboard", FRESH);
 }
 
-// Queues the dashboard doesn't count: { pendingPhotos, unverifiedPhones, openReports }.
+// Queues the dashboard doesn't count: { pendingPhotos, unverifiedPhones, openReports, openBugReports }.
 export async function getPendingCounts() {
-  const [media, phones, reports] = await Promise.all([
+  const [media, phones, reports, bugs] = await Promise.all([
     getPendingMedia(1, 1),
     apiFetch("/api/smartphones?verified=false&limit=1", FRESH),
     getReports("open", 1, 1),
+    getBugReports("open", "", 1, 1),
   ]);
 
-  return { pendingPhotos: media.total, unverifiedPhones: phones.total, openReports: reports.total };
+  return { pendingPhotos: media.total, unverifiedPhones: phones.total, openReports: reports.total, openBugReports: bugs.total };
 }
 
 // Reports from users
@@ -34,6 +35,30 @@ export function closeReport(reportId, status) {
   return apiFetch(`/api/admin/reports/${encodeURIComponent(reportId)}`, {
     method: "PATCH",
     body: JSON.stringify({ status }),
+  });
+}
+
+// Bug and wrong-specs reports
+
+// kind: "bug" | "wrong_specs" | "" (both). { data, page, limit, total }, oldest first. Each has the reporter (null for a
+// guest, who may have left a contactEmail), the matched phone, screenshots [{ position, url }] and cameraReportUrl.
+export function getBugReports(status, kind, page = 1, limit = 20) {
+  return apiFetch(`/api/admin/bug-reports?status=${status}${kind && `&kind=${kind}`}&page=${page}&limit=${limit}`, FRESH);
+}
+
+// status: "resolved" | "dismissed".
+export function closeBugReport(reportId, status) {
+  return apiFetch(`/api/admin/bug-reports/${encodeURIComponent(reportId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+// Admin only. issue: { repo, title, body }, sent to GitHub exactly as it is. Returns { issueUrl }.
+export function createBugIssue(reportId, issue) {
+  return apiFetch(`/api/admin/bug-reports/${encodeURIComponent(reportId)}/issue`, {
+    method: "POST",
+    body: JSON.stringify(issue),
   });
 }
 

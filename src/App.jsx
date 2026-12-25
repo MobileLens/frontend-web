@@ -14,6 +14,8 @@ import Home from "./pages/Home/Home";
 import PhoneBrowse from "./pages/PhoneBrowse/PhoneBrowse";
 import NotFound from "./pages/NotFound/NotFound";
 import PhoneSpecifications from "./pages/PhoneSpecifications/PhoneSpecifications";
+// Never lazy: it has to open when a page's code can't be downloaded.
+import ReportBug from "./pages/ReportBug/ReportBug";
 
 // Split out so the first visit stays light: the main pages are in the first download, the others
 // load on demand, and preloadPages fetches the common ones in the background right after.
@@ -122,6 +124,7 @@ const router = createBrowserRouter(
         { path: "/terms", element: <Legal kind="terms" /> },
         { path: "/privacy", element: <Legal kind="privacy" /> },
         { path: "/delete-account", element: <Legal kind="deleteAccount" /> },
+        { path: "/report-bug", element: <ReportBug /> },
         { path: "/admin_panel", element: <AdminPanel /> },
         { path: "*", element: <NotFound /> },
       ],

@@ -18,6 +18,7 @@ E-mail: contact@mobilens.tech.
 | Recenzje, komentarze, polubienia, ulubione, zdjęcia, zgłoszone dane aparatów | Działanie funkcji, z których korzystasz | Umowa (lit. b) |
 | Zgłoszenia treści, zablokowane osoby, decyzje moderatorów, blokady kont | Moderacja i bezpieczeństwo | Obowiązek prawny (lit. c) i uzasadniony interes: bezpieczny serwis (lit. f) |
 | Model telefonu | Znalezienie twojego telefonu w katalogu, także bez konta | Uzasadniony interes: działanie aplikacji (lit. f) |
+| Zgłoszenia błędów i złej specyfikacji: twój opis, wersja aplikacji, urządzenie i system, strona, na której byłaś lub byłeś, oraz, jeśli je dodasz, adres e-mail, zrzuty ekranu, szczegóły błędu i raport o aparatach | Znajdowanie i naprawianie problemów, także bez konta | Uzasadniony interes: działanie Mobilens (lit. f) |
 | Wiadomości do nas i twój adres e-mail | Odpowiedź, reklamacje, odwołania i sprawy dotyczące danych | Uzasadniony interes: obsługa korespondencji (lit. f), a gdy wymaga tego prawo, obowiązek prawny (lit. c) |
 | Zaszyfrowany identyfikator odwiedzin i liczniki nadużyć | Statystyki odwiedzin i ochrona przed nadużyciami | Uzasadniony interes (lit. f) |
 
@@ -39,16 +40,18 @@ Nie sprzedajemy danych, nie wyświetlamy reklam, nie używamy zewnętrznych narz
 - **Pamięć** (tylko Android 9): służy do zapisywania pobranych zdjęć.
 - W telefonie przechowujemy ustawienia, historię wyszukiwania, szkice recenzji, ulubione bez konta i zaszyfrowany klucz sesji. Część z nich, bez klucza sesji, może trafić do kopii zapasowej Androida na twoim koncie Google, jeśli masz ją włączoną.
 - Strona nie używa ciasteczek reklamowych. W pamięci przeglądarki trzyma klucz logowania, ustawienia widoku, porównanie i ostatnio oglądane telefony.
-- Raport o aparatach zapisuje się tylko tam, gdzie wskażesz. Sami go nie wysyłamy.
+- **Raport o aparatach:** to, co telefon podaje o swoich aparatach, bez danych kalibracji i numerów seryjnych. Możesz go zapisać w wybranym miejscu. Dostajemy go tylko wtedy, gdy wyślesz zgłoszenie, które go zawiera, a wcześniej możesz go przeczytać.
+- Jeśli aplikacja lub strona przestanie działać, szczegóły błędu zostają na twoim urządzeniu, dopóki nie zdecydujesz się wysłać ich w zgłoszeniu.
 
 ## 5. Co widzą inni
 
-Publiczne są: nazwa użytkownika przy recenzjach i komentarzach, opublikowane recenzje i komentarze oraz zatwierdzone zdjęcia i dane aparatów. E-maila nie pokazujemy innym użytkownikom. Mają do niego dostęp moderatorzy i administratorzy.
+Publiczne są: nazwa użytkownika przy recenzjach i komentarzach, opublikowane recenzje i komentarze oraz zatwierdzone zdjęcia i dane aparatów. E-maila nie pokazujemy innym użytkownikom. Mają do niego dostęp moderatorzy i administratorzy. Tylko oni widzą zgłoszenia błędów i złej specyfikacji razem z załącznikami.
 
 ## 6. Komu przekazujemy dane
 
 - **Cloudflare**: serwery, baza danych, zdjęcia i wysyłka e-maili. Baza i zdjęcia są przechowywane w Unii Europejskiej. Cloudflare to firma z USA, więc część danych technicznych może być przetwarzana poza UE, na podstawie Ram ochrony danych UE–USA (Data Privacy Framework), a gdyby przestały obowiązywać, standardowych klauzul umownych Komisji Europejskiej.
 - **Proton** (Proton AG, Szwajcaria): wiadomości, które piszesz na contact@mobilens.tech. Przekazuje je tam Cloudflare. Dane są przechowywane w Szwajcarii, Niemczech lub Norwegii. Komisja Europejska uznaje, że Szwajcaria zapewnia odpowiednią ochronę danych, a Niemcy i Norwegię obejmuje RODO. Odpowiedź może przyjść z innego adresu niż contact@mobilens.tech.
+- **GitHub** (USA): nasza lista rzeczy do zrobienia. Trafia tam nasz własny opis problemu i dane techniczne, np. wersja aplikacji, model telefonu i komunikat błędu, ale nie twoje słowa, nazwa, e-mail, zrzuty ekranu ani raport o aparatach. Część tej listy jest publiczna.
 - **Osoby z zespołu Mobilens**: tylko w zakresie potrzebnym do moderacji i utrzymania serwisu.
 - **Organy państwowe**: gdy wymaga tego prawo.
 
@@ -65,6 +68,7 @@ Publiczne są: nazwa użytkownika przy recenzjach i komentarzach, opublikowane r
 | Usunięte zdjęcia i kopie zapasowe | Do około 30 dni |
 | Korespondencja | Rok od zamknięcia sprawy, a dłużej tylko, gdy wymaga tego prawo lub trwa spór |
 | Zgłoszenia treści | 3 lata od rozpatrzenia |
+| Zgłoszenia błędów i złej specyfikacji z załącznikami | Rok od zamknięcia |
 | Blokady kont | 3 lata od zakończenia blokady |
 | Historia zmian ról | 3 lata od zmiany |
 | Powód decyzji moderatora zapisany przy treści | Tak długo, jak sama treść |

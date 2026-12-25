@@ -26,6 +26,7 @@ Jeśli nie możesz się zalogować, napisz na contact@mobilens.tech z adresu prz
 | Recenzje, komentarze i polubienia | Zostają, podpisane jako „Deleted Account” |
 | Zdjęcia i dane aparatów | Zostają w katalogu, bez twojej nazwy |
 | Zgłoszenia treści, historia blokad i ról | Usuwamy po 3 latach, w terminach z polityki prywatności; do tego czasu są bez twojej nazwy i e-maila |
+| Zgłoszenia błędów i złej specyfikacji | Usuwamy rok po zamknięciu; do tego czasu są bez twojej nazwy i e-maila |
 | Kopie zapasowe | Znikają w ciągu około 30 dni |
 
 ## Usunięcie samych danych, bez konta

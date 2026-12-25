@@ -67,8 +67,12 @@ function stagingBuild(url) {
 export default defineConfig(({ command, mode }) => ({
   plugins: [react(), contentSecurityPolicy(apiUrl(mode)), stagingBuild(apiUrl(mode))],
 
-  // Read in src/api/client.js. Not in dev: there the app calls its own origin and the proxy below.
-  define: command === "build" ? { "import.meta.env.VITE_API_URL": JSON.stringify(apiUrl(mode)) } : {},
+  // VITE_API_URL is read in src/api/client.js. Not in dev: there the app calls its own origin and the proxy below.
+  // VITE_APP_VERSION goes into bug reports: stack traces are minified, and building the same commit makes them readable.
+  define: command === "build" ? {
+    "import.meta.env.VITE_API_URL": JSON.stringify(apiUrl(mode)),
+    "import.meta.env.VITE_APP_VERSION": JSON.stringify(process.env.WORKERS_CI_COMMIT_SHA ?? "dev"),
+  } : {},
 
   // "/" for the custom domain; set BASE_PATH=/<repo>/ if served from <user>.github.io/<repo>/.
   base: process.env.BASE_PATH || "/",

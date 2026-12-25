@@ -54,6 +54,7 @@ const STATIC_PAGES = {
     description: "How to delete your Mobilens account in the app, on the website or by e-mail, and what happens to your data.",
     noindex: LEGAL_DRAFT,
   },
+  "/report-bug": { title: titled("Report a bug"), noindex: true },
   "/search": { title: titled("Search"), noindex: true },
   "/login": { title: titled("Log in"), noindex: true },
   "/register": { title: titled("Register"), noindex: true },

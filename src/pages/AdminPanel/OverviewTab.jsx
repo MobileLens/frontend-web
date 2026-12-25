@@ -6,6 +6,7 @@ import { formatDateTime } from "./adminUtils";
 // Work waiting for a moderator, each with the tab that handles it.
 const QUEUES = [
   ["openReports", "Open reports", "reports"],
+  ["openBugReports", "Open bug reports", "bugs"],
   ["pendingReviews", "Reviews to verify", "reviews"],
   ["pendingSubmissions", "Cameras to verify", "cameras"],
   ["pendingPhotos", "Photos to verify", "media"],

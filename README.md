@@ -47,11 +47,15 @@ spec rules, Node's built-in test runner, no extra packages).
 - **Terms, privacy policy and account deletion** (`/terms`, `/privacy`, `/delete-account`, for the mobile apps and stores too): in English, or in
   Polish with `?lang=pl`. The texts are the Markdown files in `src/legal/`. While one has a
   [placeholder] or a draft note, `LEGAL_DRAFT` has to be true, which hides them from search engines (tests check this).
+- **Report a bug** (`/report-bug`, linked in the footer and on a crashed page): also without an account, with up to 3 screenshots.
+  It sends the site's version (the commit, from Cloudflare's `WORKERS_CI_COMMIT_SHA`), the browser and the page's path.
 - **Theme**: auto, light or dark, stored in the browser.
 - **Admin panel** (`/admin_panel`, moderators and admins):
   - Overview: queues waiting for a moderator (reports, reviews, cameras, gallery photos, phones), statistics,
     recent bans and hidden reviews.
   - Reports from users: open, resolved and dismissed ones; delete the reported comment or photo.
+  - Bugs: problems reported from the website and the apps, with screenshots, error details and the camera report of a phone whose
+    specs an app read wrongly; admins turn them into GitHub issues.
   - Reviews: publish or return pending reviews; admins restore or delete hidden ones.
     Admins hide published reviews and moderators delete comments from the review page.
   - Camera submissions, grouped by phone: approve all, approve (optionally with corrections) or reject one,

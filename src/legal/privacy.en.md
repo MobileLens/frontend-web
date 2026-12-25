@@ -18,6 +18,7 @@ E-mail: contact@mobilens.tech.
 | Reviews, comments, likes, favourites, photos, submitted camera data | Running the features you use | Contract (b) |
 | Content reports, people you block, moderators' decisions, account bans | Moderation and safety | Legal obligation (c) and our legitimate interest in a safe service (f) |
 | Phone model | Finding your phone in the catalogue, also without an account | Our legitimate interest in making the app work (f) |
+| Bug and wrong-specs reports: your description, app version, device and system, the page you were on, and, if you add them, an e-mail address, screenshots, error details and the camera report | Finding and fixing problems, also without an account | Our legitimate interest in making Mobilens work (f) |
 | Messages you send us and your e-mail address | Replies, complaints, appeals and data requests | Our legitimate interest in handling correspondence (f) and, where the law requires it, legal obligation (c) |
 | Scrambled visit identifier and abuse counters | Visit statistics and protection against abuse | Our legitimate interest (f) |
 
@@ -39,16 +40,18 @@ We don't sell data, show ads, use third-party analytics, or make automated decis
 - **Storage** (Android 9 only): used to save photos you download.
 - Your phone stores your settings, search history, review drafts, favourites saved without an account, and an encrypted session key. Some of this, but not the session key, may be included in Android's backup to your Google account if you have it turned on.
 - The website uses no advertising cookies. It keeps your sign-in key, view settings, comparison and recently viewed phones in the browser's storage.
-- The camera report is saved only where you choose. We never send it ourselves.
+- **Camera report:** what your phone says about its cameras, without calibration data and serial numbers. You can save it where you choose. We get it only when you send a report that includes it, and you can read it first.
+- If the app or a page crashes, the error details stay on your device until you decide to send them in a report.
 
 ## 5. What others can see
 
-Public: your username next to your reviews and comments, published reviews and comments, and approved photos and camera data. Other users can't see your e-mail. Moderators and administrators can.
+Public: your username next to your reviews and comments, published reviews and comments, and approved photos and camera data. Other users can't see your e-mail. Moderators and administrators can. Only they see bug and wrong-specs reports with their attachments.
 
 ## 6. Who we share data with
 
 - **Cloudflare**: servers, database, photos and e-mail delivery. The database and photos are stored in the European Union. Cloudflare is a US company, so some technical data may be processed outside the EU under the EU-US Data Privacy Framework or, if it stops applying, the European Commission's standard contractual clauses.
 - **Proton** (Proton AG, Switzerland): messages you send to contact@mobilens.tech. Cloudflare forwards them there. The data is stored in Switzerland, Germany or Norway. The European Commission recognises Switzerland as protecting data adequately, and the GDPR applies in Germany and Norway. Our reply may come from an address other than contact@mobilens.tech.
+- **GitHub** (USA): our list of work to do. It gets our own description of a problem and technical details, such as the app version, phone model and error message, but not your words, name, e-mail, screenshots or camera report. Part of this list is public.
 - **Members of the Mobilens team**: only as needed for moderation and maintenance.
 - **Public authorities**: when the law requires it.
 
@@ -65,6 +68,7 @@ Public: your username next to your reviews and comments, published reviews and c
 | Deleted photos and backups | Up to about 30 days |
 | Correspondence | A year after the matter is closed, longer only if the law requires it or there is a dispute |
 | Content reports | 3 years after they are handled |
+| Bug and wrong-specs reports with attachments | A year after they are closed |
 | Account bans | 3 years after the ban ends |
 | Role change history | 3 years after the change |
 | A moderator's reason saved with content | As long as the content itself |

@@ -4,6 +4,7 @@ import { getAdminDashboard, getPendingCounts } from "../../api/admin";
 import { PageSkeleton } from "../../components/PhoneCard/PhoneCard";
 import { useAuth } from "../../context/useAuth";
 import BrandsTab from "./BrandsTab";
+import BugsTab from "./BugsTab";
 import CamerasTab from "./CamerasTab";
 import MediaTab from "./MediaTab";
 import ModelCodesTab from "./ModelCodesTab";
@@ -19,6 +20,7 @@ import "./AdminPanel.css";
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "reports", label: "Reports", badge: (stats) => stats.openReports },
+  { id: "bugs", label: "Bugs", badge: (stats) => stats.openBugReports },
   { id: "reviews", label: "Reviews", badge: (stats) => stats.pendingReviews },
   { id: "cameras", label: "Camera submissions", badge: (stats) => stats.pendingSubmissions },
   { id: "media", label: "Photos", badge: (stats) => stats.pendingPhotos },
@@ -137,6 +139,7 @@ function StaffPanel({ currentUser, isAdmin }) {
           </>
         )}
         {activeTab === "reports" && <ReportsTab {...tabProps} />}
+        {activeTab === "bugs" && <BugsTab {...tabProps} />}
         {activeTab === "reviews" && <ReviewsTab {...tabProps} />}
         {activeTab === "cameras" && <CamerasTab {...tabProps} />}
         {activeTab === "media" && <MediaTab {...tabProps} />}

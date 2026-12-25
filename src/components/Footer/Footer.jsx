@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { getBrands } from "../../api/brands";
 import { getCatalogueFacets, searchCatalogue } from "../../api/smartphones";
 import logo from "../../assets/brand/mobilens-logo-horizontal.svg";
@@ -19,6 +19,7 @@ function countCameras(facets) {
 }
 
 function Footer() {
+  const { pathname, state } = useLocation();
   const [phones, setPhones] = useState(null);
   const [cameras, setCameras] = useState(null);
   const [brands, setBrands] = useState([]);
@@ -97,6 +98,14 @@ function Footer() {
           <ul>
             <li><Link to="/terms">Terms of Service</Link></li>
             <li><Link to="/privacy">Privacy Policy</Link></li>
+          </ul>
+        </nav>
+
+        <nav aria-label="Help">
+          <h2>Help</h2>
+          <ul>
+            {/* on the report page itself, what it was opened with stays */}
+            <li><Link to="/report-bug" state={pathname === "/report-bug" ? state : { page: pathname }}>Report a bug</Link></li>
           </ul>
         </nav>
       </div>

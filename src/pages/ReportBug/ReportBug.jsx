@@ -10,6 +10,7 @@ import {
   SCREENSHOT_TYPES,
   addScreenshots,
   bugReportProblem,
+  descriptionProblem,
   pagePath,
   sendScreenshots,
 } from "../../utils/bugReport";
@@ -73,6 +74,7 @@ export default function ReportBug() {
   const page = pagePath(state?.page);
 
   const [description, setDescription] = useState("");
+  const [tooShort, setTooShort] = useState("");
   const [email, setEmail] = useState("");
   const [crash, setCrash] = useState(() => (typeof state?.crash === "string" ? state.crash : null));
   const [screenshots, setScreenshots] = useState([]); // [{ file, url }]
@@ -81,6 +83,7 @@ export default function ReportBug() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(null); // { report: { id, uploadToken }, failed }
 
+  const descriptionInput = useRef(null);
   const fileInput = useRef(null);
   const previews = useRef(new Set());
   useEffect(() => {
@@ -112,6 +115,14 @@ export default function ReportBug() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    const problem = descriptionProblem(description);
+    setTooShort(problem);
+    if (problem) {
+      // the button is far below the field, and focus alone can leave the field under the page header
+      descriptionInput.current.focus({ preventScroll: true });
+      descriptionInput.current.scrollIntoView({ block: "center" });
+      return;
+    }
     setSending(true);
     setError("");
     try {
@@ -155,15 +166,22 @@ export default function ReportBug() {
             <label className="ui-field">
               <span className="ui-label">What happened?</span>
               <textarea
+                ref={descriptionInput}
                 className="ui-input"
                 rows={6}
-                required
-                minLength={DESCRIPTION_MIN}
+                aria-required="true"
+                aria-invalid={Boolean(tooShort)}
                 maxLength={DESCRIPTION_MAX}
                 placeholder="What did you do, what did you expect, and what happened instead?"
                 value={description}
-                onChange={(event) => setDescription(event.target.value)}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  setTooShort("");
+                }}
               />
+              {tooShort
+                ? <span className="ui-alert ui-alert-error" role="alert">{tooShort}</span>
+                : <span className="report-bug-hint">At least {DESCRIPTION_MIN} characters.</span>}
             </label>
 
             <div className="ui-field">
@@ -210,7 +228,7 @@ export default function ReportBug() {
 
             {error && <p className="ui-alert ui-alert-error" role="alert">{error}</p>}
             <div className="ui-actions">
-              <button type="submit" className="ui-btn ui-btn-primary" disabled={sending || description.trim().length < DESCRIPTION_MIN}>
+              <button type="submit" className="ui-btn ui-btn-primary" disabled={sending}>
                 <Icon name="flag" /> {sending ? "Sending…" : "Send report"}
               </button>
             </div>

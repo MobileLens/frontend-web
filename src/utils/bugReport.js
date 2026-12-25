@@ -83,14 +83,19 @@ export async function sendScreenshots(items, upload) {
   return failed;
 }
 
+const DESCRIPTION_LENGTH = `Describe the problem in ${DESCRIPTION_MIN} to ${DESCRIPTION_MAX} characters.`;
+
+// What to tell someone who sends too little; "" = nothing is wrong. The field itself stops at the maximum.
+export function descriptionProblem(description) {
+  return description.trim().length < DESCRIPTION_MIN ? DESCRIPTION_LENGTH : "";
+}
+
 export function bugReportProblem(err) {
   if (err?.network) return "Could not reach the server. Check your connection and try again.";
   const limited = rateLimitText(err);
   if (limited) return limited;
   if (err?.code === "INVALID_FIELD" && err.data?.field === "contactEmail") return "Check your e-mail address, or leave it empty.";
-  if (err?.code === "INVALID_FIELD" && err.data?.field === "description") {
-    return `Describe the problem in ${DESCRIPTION_MIN} to ${DESCRIPTION_MAX} characters.`;
-  }
+  if (err?.code === "INVALID_FIELD" && err.data?.field === "description") return DESCRIPTION_LENGTH;
   return "Could not send the report. Try again.";
 }
 

@@ -41,15 +41,6 @@ export function LoadState({ loading, reloading, error, errorMessage }) {
   return null;
 }
 
-export function StatCard({ title, value }) {
-  return (
-    <div className="stat-card">
-      <h3 className="stat-title">{title}</h3>
-      <p className="stat-value">{value ?? "—"}</p>
-    </div>
-  );
-}
-
 // columns: [{ key, label, render?(row) }]
 export function DataTable({ columns, rows, emptyMessage }) {
   if (!rows || rows.length === 0) {

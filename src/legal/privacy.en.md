@@ -71,6 +71,7 @@ Public: your username next to your reviews and comments, published reviews and c
 | Bug and wrong-specs reports with attachments | A year after they are closed |
 | Account bans | 3 years after the ban ends |
 | Role change history | 3 years after the change |
+| Log of moderators' and administrators' actions | 90 days |
 | A moderator's reason saved with content | As long as the content itself |
 
 ## 8. Deleting your account

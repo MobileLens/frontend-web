@@ -51,8 +51,8 @@ spec rules, Node's built-in test runner, no extra packages).
   It sends the site's version (the commit, from Cloudflare's `WORKERS_CI_COMMIT_SHA`), the browser and the page's path.
 - **Theme**: auto, light or dark, stored in the browser.
 - **Admin panel** (`/admin_panel`, moderators and admins):
-  - Overview: queues waiting for a moderator (reports, reviews, cameras, gallery photos, phones), statistics,
-    recent bans and hidden reviews.
+  - Overview: what is waiting in each queue (reports, bugs, reviews, cameras, gallery photos, phones), for how long, and its next
+    items; recent decisions of the staff; for admins also bans that end soon and hidden reviews. Visits are in Cloudflare.
   - Reports from users: open, resolved and dismissed ones; delete the reported comment or photo.
   - Bugs: problems reported from the website and the apps, with screenshots, error details and the camera report of a phone whose
     specs an app read wrongly; admins turn them into GitHub issues.

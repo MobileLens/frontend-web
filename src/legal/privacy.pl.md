@@ -71,6 +71,7 @@ Publiczne są: nazwa użytkownika przy recenzjach i komentarzach, opublikowane r
 | Zgłoszenia błędów i złej specyfikacji z załącznikami | Rok od zamknięcia |
 | Blokady kont | 3 lata od zakończenia blokady |
 | Historia zmian ról | 3 lata od zmiany |
+| Dziennik działań moderatorów i administratorów | 90 dni |
 | Powód decyzji moderatora zapisany przy treści | Tak długo, jak sama treść |
 
 ## 8. Usunięcie konta

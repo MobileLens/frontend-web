@@ -49,6 +49,10 @@
   margin: 0;
 }
 
+.report-bug-failed ul {
+  margin: 0.5rem 0 0;
+}
+
 .report-bug-facts dl > div {
   display: grid;
   grid-template-columns: 5rem minmax(0, 1fr);
@@ -78,8 +82,13 @@
   font-size: 0.75rem;
 }
 
+.report-bug-sent {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .report-bug-failed {
-  margin: 1rem 0;
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }

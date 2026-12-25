@@ -44,7 +44,7 @@ function SentWith({ page, crash, onRemoveCrash }) {
 function Sent({ failed, sending, onRetry }) {
   const canRetry = failed.some((item) => item.retry);
   return (
-    <>
+    <div className="report-bug-sent">
       <p className="ui-alert ui-alert-success" role="status">Thank you! Your report was sent.</p>
       {failed.length > 0 && (
         <div className="report-bug-failed" role="alert">
@@ -60,7 +60,7 @@ function Sent({ failed, sending, onRetry }) {
         )}
         <Link className="ui-btn" to="/">Back to home</Link>
       </div>
-    </>
+    </div>
   );
 }
 

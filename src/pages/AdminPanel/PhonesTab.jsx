@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Icon from "../../components/Icon/Icon";
 import { SEARCH_MAX, createSmartphone, getCatalogue } from "../../api/smartphones";
 import PhoneDetailsForm from "./PhoneDetailsForm";
@@ -11,7 +12,9 @@ const PAGE_SIZE = 20;
 
 export default function PhonesTab({ isAdmin, notify, onChanged }) {
   const [draft, setDraft] = useState("");
-  const [filters, setFilters] = useState({ q: "", unverified: false, page: 1 });
+  // The overview opens the tab with the phones that wait (?unverified=1).
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState(() => ({ q: "", unverified: searchParams.get("unverified") === "1", page: 1 }));
   const [selectedId, setSelectedId] = useState(null);
   const [adding, setAdding] = useState(false);
 

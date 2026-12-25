@@ -483,60 +483,98 @@ a.admin-list-title:hover {
   background: var(--surface-muted);
 }
 
-/* Statystyki */
+/* Przegląd */
 
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-}
-
-@media (max-width: 900px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.stat-card {
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  padding: 1rem;
-  border-radius: var(--radius);
-  text-align: center;
-}
-
-.stat-card-link {
-  display: block;
-  width: 100%;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-
-.stat-card-link:hover {
-  border-color: var(--border-strong);
-}
-
-.stat-card-link .stat-title,
-.stat-card-link .stat-value {
-  display: block;
-}
-
-.stat-title {
-  margin: 0 0 0.4rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+.overview-summary {
+  margin: -0.75rem 0 1.5rem;
+  font-size: 1rem;
   color: var(--text-secondary);
 }
 
-.stat-value {
+.overview-row {
+  flex-wrap: nowrap;
+  align-items: baseline;
+  padding: 0.6rem 0;
+}
+
+.overview-row:last-child {
+  padding-bottom: 0;
+}
+
+.overview-oldest {
+  align-self: center;
+}
+
+.overview-row .admin-list-main {
+  flex: 1 1 0;
+}
+
+.overview-row time {
+  flex: none;
+}
+
+.overview-row-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-decision {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.overview-photos {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.overview-photos img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .overview-photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.overview-clear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 1.5rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.overview-clear button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.overview-watched + .overview-watched {
+  margin-top: 1.5rem;
+}
+
+.overview-watched h3 {
   margin: 0;
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--primary);
+}
+
+.overview-watched .ui-btn {
+  margin-top: 0.75rem;
 }
 
 /* Zgłoszenia aparatów */

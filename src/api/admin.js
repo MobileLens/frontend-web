@@ -4,21 +4,16 @@ import { apiFetch } from "./client";
 // a moment ago is never hidden behind a cached response.
 const FRESH = { cache: "no-cache" };
 
-// Stats plus the five newest pending reviews; recentBans and hiddenReviews are null for moderators.
-export function getAdminDashboard() {
-  return apiFetch("/api/admin/dashboard", FRESH);
+// What waits for a moderator: { reports, bugReports, reviews, cameras, photos, phones }, each { count, oldestAt }.
+export function getQueues() {
+  return apiFetch("/api/admin/queues", FRESH);
 }
 
-// Queues the dashboard doesn't count: { pendingPhotos, unverifiedPhones, openReports, openBugReports }.
-export async function getPendingCounts() {
-  const [media, phones, reports, bugs] = await Promise.all([
-    getPendingMedia(1, 1),
-    apiFetch("/api/smartphones?verified=false&limit=1", FRESH),
-    getReports("open", 1, 1),
-    getBugReports("open", "", 1, 1),
-  ]);
-
-  return { pendingPhotos: media.total, unverifiedPhones: phones.total, openReports: reports.total, openBugReports: bugs.total };
+// What the staff decided lately: { data: [{ id, action, createdAt, actor, target }], page, limit, total }, newest first.
+// target: { type, id, label, about?, reviewId?, smartphoneId? }, null once it no longer exists. Moderators don't get
+// bans, role changes and deleted accounts.
+export function getStaffActions(page = 1, limit = 20) {
+  return apiFetch(`/api/admin/actions?page=${page}&limit=${limit}`, FRESH);
 }
 
 // Reports from users
@@ -127,6 +122,11 @@ export function getPendingReviews() {
 // Admin only. Newest first, as excerpts.
 export function getHiddenReviews() {
   return apiFetch("/api/reviews/hidden?summary=1", FRESH);
+}
+
+// status: "pending" (oldest first) | "hidden" (admin only, newest first). { data, page, limit, total }, as excerpts.
+export function getReviewQueue(status, page, limit) {
+  return apiFetch(`/api/reviews/${status}?summary=1&page=${page}&limit=${limit}`, FRESH);
 }
 
 // Camera submissions

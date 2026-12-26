@@ -54,71 +54,65 @@ function Footer() {
 
   return (
     <footer className="site-footer">
-      <div className="site-footer-inner">
-        <div className="site-footer-about">
-          <img className="logo-on-light" src={logo} alt="Mobilens" width="131" height="24" />
-          <img className="logo-on-dark" src={logoInverse} alt="Mobilens" width="131" height="24" />
-          <p>A catalogue of smartphone cameras: specs, sample photos, comparisons and reviews.</p>
+      <div className="site-footer-content">
+        <div className="site-footer-inner">
+          <div className="site-footer-about">
+            <img className="logo-on-light" src={logo} alt="Mobilens" width="131" height="24" />
+            <img className="logo-on-dark" src={logoInverse} alt="Mobilens" width="131" height="24" />
+            <p>A catalogue of smartphone cameras: specs, sample photos, comparisons and reviews.</p>
 
-          {stats.length > 0 && (
-            <dl className="site-footer-stats">
-              {stats.map(([value, label]) => (
-                <div key={label}>
-                  <dd>{value.toLocaleString("en-US")}</dd>
-                  <dt>{label}</dt>
-                </div>
-              ))}
-            </dl>
-          )}
+            {stats.length > 0 && (
+              <dl className="site-footer-stats">
+                {stats.map(([value, label]) => (
+                  <div key={label}>
+                    <dd>{value.toLocaleString("en-US")}</dd>
+                    <dt>{label}</dt>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+
+          <div className="site-footer-links">
+            {brands.length > 0 && (
+              <nav className="site-footer-brands" aria-label="Brands">
+                <h2>Brands</h2>
+                <ul>
+                  {brands.slice(0, MAX_BRANDS).map((brand) => (
+                    <li key={brand.id}><Link to={browseUrl({ brands: [brand.id] })}>{brand.name}</Link></li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+
+            <nav aria-label="Legal">
+              <h2>Legal</h2>
+              <ul>
+                <li><Link to="/terms">Terms of Service</Link></li>
+                <li><Link to="/privacy">Privacy Policy</Link></li>
+              </ul>
+            </nav>
+
+            <nav aria-label="Help">
+              <h2>Help</h2>
+              <ul>
+                {/* on the report page itself, what it was opened with stays */}
+                <li><Link to="/report-bug" state={pathname === "/report-bug" ? state : { page: pathname }}>Report a bug</Link></li>
+              </ul>
+            </nav>
+          </div>
         </div>
 
-        <nav aria-label="Explore">
-          <h2>Explore</h2>
-          <ul>
-            <li><Link to="/browse">Full catalogue</Link></li>
-            <li><Link to="/browse?sort=trending">Trending</Link></li>
-            <li><Link to="/browse?sort=new">Newest phones</Link></li>
-            <li><Link to="/compare">Compare phones</Link></li>
-          </ul>
-        </nav>
-
-        {brands.length > 0 && (
-          <nav aria-label="Brands">
-            <h2>Brands</h2>
-            <ul>
-              {brands.slice(0, MAX_BRANDS).map((brand) => (
-                <li key={brand.id}><Link to={browseUrl({ brands: [brand.id] })}>{brand.name}</Link></li>
-              ))}
-            </ul>
-          </nav>
-        )}
-
-        <nav aria-label="Legal">
-          <h2>Legal</h2>
-          <ul>
-            <li><Link to="/terms">Terms of Service</Link></li>
-            <li><Link to="/privacy">Privacy Policy</Link></li>
-          </ul>
-        </nav>
-
-        <nav aria-label="Help">
-          <h2>Help</h2>
-          <ul>
-            {/* on the report page itself, what it was opened with stays */}
-            <li><Link to="/report-bug" state={pathname === "/report-bug" ? state : { page: pathname }}>Report a bug</Link></li>
-          </ul>
-        </nav>
-      </div>
-
-      <div className="site-footer-bottom">
-        <span>© {new Date().getFullYear()} Mobilens</span>
-        <div className="site-footer-settings">
-          <ThemeSwitch />
-          <UiScaleSwitch />
+        <div className="site-footer-bottom">
+          <span>© {new Date().getFullYear()} Mobilens</span>
+          <div className="site-footer-settings">
+            <ThemeSwitch />
+            <UiScaleSwitch />
+          </div>
+          <button type="button" className="ui-btn ui-btn-small" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+            <Icon name="arrowUp" /> Back to top
+          </button>
         </div>
-        <button type="button" className="ui-btn ui-btn-small" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-          <Icon name="arrowUp" /> Back to top
-        </button>
       </div>
     </footer>
   );

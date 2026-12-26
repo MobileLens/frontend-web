@@ -1,6 +1,6 @@
 .site-footer {
   margin-top: auto;
-  padding: 3rem 1.5rem 1.5rem; /* the sides line up with the navbar's */
+  padding: 3rem 2.5rem 1.5rem; /* the sides line up with the page's */
   background-color: var(--card-bg);
   border-top: 1px solid var(--border-color);
   text-align: left;
@@ -8,12 +8,24 @@
   color: var(--text-secondary);
 }
 
+/* As wide as the pages' content (.page-inner) */
+.site-footer-content {
+  container-type: inline-size;
+  max-width: calc(1046px * var(--ui-scale));
+  margin: 0 auto;
+}
+
 .site-footer-inner {
   display: grid;
-  grid-template-columns: minmax(0, 2fr);
-  grid-auto-columns: minmax(0, 1fr); /* however many lists there are: Brands may be missing */
-  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 2rem;
+}
+
+/* The lists spread over their side, however many there are: Brands may be missing */
+.site-footer-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
 }
 
 .site-footer-about img {
@@ -21,8 +33,12 @@
   width: auto;
 }
 
+/* Like the dark theme's logo; an inline image would leave a gap under it */
+.site-footer-about .logo-on-light {
+  display: block;
+}
+
 .site-footer-about p {
-  max-width: 24rem;
   margin: 0.85rem 0 1.25rem;
   line-height: 1.5;
 }
@@ -65,6 +81,19 @@
   list-style: none;
 }
 
+/* Columns of three, so the longest list is no taller than the description */
+.site-footer .site-footer-brands ul {
+  display: grid;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: 0 2rem;
+}
+
+/* Not a row gap: with few brands, the empty rows would still have it */
+.site-footer-brands li:not(:nth-child(3n + 1)) {
+  margin-top: 0.5rem;
+}
+
 .site-footer nav a {
   display: inline-flex;
   align-items: center;
@@ -80,11 +109,10 @@
 }
 
 .site-footer-bottom {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr; /* equal sides keep the switches in the middle */
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 1rem;
   margin-top: 2.5rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--border-color);
@@ -93,20 +121,64 @@
 .site-footer-settings {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.5rem;
 }
 
-@media (max-width: 900px) {
+.site-footer-bottom > span {
+  white-space: nowrap;
+}
+
+.site-footer-bottom > .ui-btn {
+  justify-self: end;
+}
+
+@media (max-width: 640px) {
   .site-footer {
     padding: 2rem 1rem 1.25rem;
   }
+}
 
+/* One below the other. In rem, so a larger interface size gets it on a wider screen. */
+@container (max-width: 44rem) {
   .site-footer-inner {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .site-footer-about {
+  .site-footer-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+  }
+
+  .site-footer-brands {
     grid-column: 1 / -1;
+  }
+
+  /* The second column of brands lines up with the second list below */
+  .site-footer .site-footer-brands ul {
+    grid-auto-columns: calc(50% - 1rem);
+  }
+
+  .site-footer-bottom {
+    grid-template-columns: 1fr auto;
+  }
+
+  .site-footer-bottom > span {
+    white-space: normal;
+  }
+
+  .site-footer-settings {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .site-footer-settings .segmented-switch {
+    flex: 1 1 auto;
+  }
+
+  .site-footer-settings .segmented-switch button {
+    flex: 1 1 0;
+    justify-content: center;
   }
 }
